@@ -1,1 +1,7 @@
-[]
+[
+  {
+    "stage": "exact-base swivel render",
+    "error_type": "FileNotFoundError",
+    "evidence": "[Errno 2] No such file or directory: '/srv/agent-ssd1/scratch/IconCleanupAll/VeinMiner/docs/icon/provenance/diagnostics/yaw-plus60-pitch30-projection.json'"
+  }
+]
