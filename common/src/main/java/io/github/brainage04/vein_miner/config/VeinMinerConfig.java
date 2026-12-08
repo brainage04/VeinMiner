@@ -30,8 +30,8 @@ public final class VeinMinerConfig {
     public static final TagKey<Block> TREE_CATEGORY_TAG = blockTag("trees");
 
     public boolean enableVeinMining = true;
-    public ActivationMode defaultActivationMode = ActivationMode.WHILE_SNEAKING;
-    public AdjacencyMode adjacencyMode = AdjacencyMode.FACES_EDGES_CORNERS;
+    public EnumActivationMode defaultActivationMode = EnumActivationMode.WHILE_SNEAKING;
+    public EnumAdjacencyMode adjacencyMode = EnumAdjacencyMode.FACES_EDGES_CORNERS;
     public int maxOreBlocks = DEFAULT_MAX_ORE_BLOCKS;
     public int maxTreeBlocks = DEFAULT_MAX_TREE_BLOCKS;
     public int maxOtherBlocks = DEFAULT_MAX_OTHER_BLOCKS;
@@ -53,120 +53,123 @@ public final class VeinMinerConfig {
     }
 
     public List<String> normalize() {
-        List<String> corrections = new ArrayList<>();
-        maxOreBlocks =
+        final List<String> corrections = new ArrayList<>();
+        this.maxOreBlocks =
                 clamp(
                         "maxOreBlocks",
-                        maxOreBlocks,
+                        this.maxOreBlocks,
                         1,
                         MAX_BLOCKS_PER_VEIN,
                         DEFAULT_MAX_ORE_BLOCKS,
                         corrections);
-        maxTreeBlocks =
+        this.maxTreeBlocks =
                 clamp(
                         "maxTreeBlocks",
-                        maxTreeBlocks,
+                        this.maxTreeBlocks,
                         1,
                         MAX_BLOCKS_PER_VEIN,
                         DEFAULT_MAX_TREE_BLOCKS,
                         corrections);
-        maxOtherBlocks =
+        this.maxOtherBlocks =
                 clamp(
                         "maxOtherBlocks",
-                        maxOtherBlocks,
+                        this.maxOtherBlocks,
                         1,
                         MAX_BLOCKS_PER_VEIN,
                         DEFAULT_MAX_OTHER_BLOCKS,
                         corrections);
-        leafDecaySpeedMultiplier =
+        this.leafDecaySpeedMultiplier =
                 clamp(
                         "leafDecaySpeedMultiplier",
-                        leafDecaySpeedMultiplier,
+                        this.leafDecaySpeedMultiplier,
                         1,
                         MAX_LEAF_DECAY_SPEED_MULTIPLIER,
                         DEFAULT_LEAF_DECAY_SPEED_MULTIPLIER,
                         corrections);
-        durabilityCostPerBlock =
+        this.durabilityCostPerBlock =
                 clamp(
                         "durabilityCostPerBlock",
-                        durabilityCostPerBlock,
+                        this.durabilityCostPerBlock,
                         0,
                         MAX_DURABILITY_COST,
                         DEFAULT_DURABILITY_COST_PER_BLOCK,
                         corrections);
-        minimumRemainingDurability =
+        this.minimumRemainingDurability =
                 clamp(
                         "minimumRemainingDurability",
-                        minimumRemainingDurability,
+                        this.minimumRemainingDurability,
                         0,
                         MAX_BLOCKS_PER_VEIN,
                         DEFAULT_MINIMUM_REMAINING_DURABILITY,
                         corrections);
-        if (!Float.isFinite(exhaustionCostPerBlock)
-                || exhaustionCostPerBlock < 0.0F
-                || exhaustionCostPerBlock > MAX_EXHAUSTION_COST) {
+        if (!Float.isFinite(this.exhaustionCostPerBlock)
+                || this.exhaustionCostPerBlock < 0.0F
+                || this.exhaustionCostPerBlock > MAX_EXHAUSTION_COST) {
             corrections.add(
                     "exhaustionCostPerBlock reset to "
                             + DEFAULT_EXHAUSTION_COST_PER_BLOCK
                             + " (allowed range: 0.0-"
                             + MAX_EXHAUSTION_COST
                             + ")");
-            exhaustionCostPerBlock = DEFAULT_EXHAUSTION_COST_PER_BLOCK;
+            this.exhaustionCostPerBlock = DEFAULT_EXHAUSTION_COST_PER_BLOCK;
         }
-        if (defaultActivationMode == null) {
-            defaultActivationMode = ActivationMode.WHILE_SNEAKING;
+        if (this.defaultActivationMode == null) {
+            this.defaultActivationMode = EnumActivationMode.WHILE_SNEAKING;
             corrections.add("defaultActivationMode reset to while_sneaking");
         }
-        if (adjacencyMode == null) {
-            adjacencyMode = AdjacencyMode.FACES_EDGES_CORNERS;
+        if (this.adjacencyMode == null) {
+            this.adjacencyMode = EnumAdjacencyMode.FACES_EDGES_CORNERS;
             corrections.add("adjacencyMode reset to faces_edges_corners");
         }
-        if (allowedTags == null) {
-            allowedTags = defaultAllowedTags();
+        if (this.allowedTags == null) {
+            this.allowedTags = defaultAllowedTags();
             corrections.add("allowedTags reset to defaults");
         }
 
-        whitelist = normalizeIdentifiers("whitelist", whitelist, corrections);
-        allowedTags = normalizeIdentifiers("allowedTags", allowedTags, corrections);
-        deniedBlocks = normalizeIdentifiers("deniedBlocks", deniedBlocks, corrections);
-        deniedTags = normalizeIdentifiers("deniedTags", deniedTags, corrections);
+        this.whitelist = normalizeIdentifiers("whitelist", this.whitelist, corrections);
+        this.allowedTags = normalizeIdentifiers("allowedTags", this.allowedTags, corrections);
+        this.deniedBlocks = normalizeIdentifiers("deniedBlocks", this.deniedBlocks, corrections);
+        this.deniedTags = normalizeIdentifiers("deniedTags", this.deniedTags, corrections);
         return List.copyOf(corrections);
     }
 
-    public boolean isBlockWhitelisted(BlockState state) {
-        return selection().allows(state);
+    public boolean isBlockWhitelisted(final BlockState state) {
+        return this.selection().allows(state);
     }
 
     /** The block and tag selection with its tag ids parsed, for checking many blocks at once. */
     public Selection selection() {
         return new Selection(
-                whitelist, deniedBlocks, parseTags(allowedTags), parseTags(deniedTags));
+                this.whitelist,
+                this.deniedBlocks,
+                parseTags(this.allowedTags),
+                parseTags(this.deniedTags));
     }
 
-    public BlockCategory category(BlockState state) {
+    public EnumBlockCategory category(final BlockState state) {
         if (state.is(ORE_CATEGORY_TAG)) {
-            return BlockCategory.ORE;
+            return EnumBlockCategory.ORE;
         }
         if (state.is(TREE_CATEGORY_TAG)) {
-            return BlockCategory.TREE;
+            return EnumBlockCategory.TREE;
         }
-        return BlockCategory.OTHER;
+        return EnumBlockCategory.OTHER;
     }
 
-    public int maxBlocks(BlockCategory category) {
+    public int maxBlocks(final EnumBlockCategory category) {
         return switch (category) {
-            case ORE -> maxOreBlocks;
-            case TREE -> maxTreeBlocks;
-            case OTHER -> maxOtherBlocks;
+            case ORE -> this.maxOreBlocks;
+            case TREE -> this.maxTreeBlocks;
+            case OTHER -> this.maxOtherBlocks;
         };
     }
 
-    public static TagKey<Block> parseBlockTag(String id) {
-        Identifier identifier = Identifier.tryParse(id);
+    public static TagKey<Block> parseBlockTag(final String id) {
+        final Identifier identifier = Identifier.tryParse(id);
         return identifier == null ? null : TagKey.create(Registries.BLOCK, identifier);
     }
 
-    public enum BlockCategory {
+    public enum EnumBlockCategory {
         ORE,
         TREE,
         OTHER
@@ -177,21 +180,21 @@ public final class VeinMinerConfig {
             Set<String> deniedBlocks,
             List<TagKey<Block>> allowedTags,
             List<TagKey<Block>> deniedTags) {
-        public boolean allows(BlockState state) {
-            if (matchesId(state, deniedBlocks) || matchesAnyTag(state, deniedTags)) {
+        public boolean allows(final BlockState state) {
+            if (matchesId(state, this.deniedBlocks) || matchesAnyTag(state, this.deniedTags)) {
                 return false;
             }
-            return matchesId(state, allowedBlocks) || matchesAnyTag(state, allowedTags);
+            return matchesId(state, this.allowedBlocks) || matchesAnyTag(state, this.allowedTags);
         }
     }
 
-    private static boolean matchesId(BlockState state, Set<String> ids) {
-        Identifier blockId = BuiltInRegistries.BLOCK.getKey(state.getBlock());
+    private static boolean matchesId(final BlockState state, final Set<String> ids) {
+        final Identifier blockId = BuiltInRegistries.BLOCK.getKey(state.getBlock());
         return blockId != BuiltInRegistries.BLOCK.getDefaultKey()
                 && ids.contains(blockId.toString());
     }
 
-    private static boolean matchesAnyTag(BlockState state, List<TagKey<Block>> tags) {
+    private static boolean matchesAnyTag(final BlockState state, final List<TagKey<Block>> tags) {
         for (TagKey<Block> tag : tags) {
             if (state.is(tag)) {
                 return true;
@@ -200,10 +203,10 @@ public final class VeinMinerConfig {
         return false;
     }
 
-    private static List<TagKey<Block>> parseTags(Set<String> tagIds) {
-        List<TagKey<Block>> tags = new ArrayList<>(tagIds.size());
+    private static List<TagKey<Block>> parseTags(final Set<String> tagIds) {
+        final List<TagKey<Block>> tags = new ArrayList<>(tagIds.size());
         for (String tagId : tagIds) {
-            TagKey<Block> tag = parseBlockTag(tagId);
+            final TagKey<Block> tag = parseBlockTag(tagId);
             if (tag != null) {
                 tags.add(tag);
             }
@@ -212,24 +215,24 @@ public final class VeinMinerConfig {
     }
 
     private static LinkedHashSet<String> defaultAllowedTags() {
-        LinkedHashSet<String> defaults = new LinkedHashSet<>();
+        final LinkedHashSet<String> defaults = new LinkedHashSet<>();
         defaults.add(ORE_CATEGORY_TAG.location().toString());
         defaults.add(TREE_CATEGORY_TAG.location().toString());
         return defaults;
     }
 
-    private static TagKey<Block> blockTag(String path) {
+    private static TagKey<Block> blockTag(final String path) {
         return TagKey.create(
                 Registries.BLOCK, Identifier.fromNamespaceAndPath(VeinMiner.MOD_ID, path));
     }
 
     private static int clamp(
-            String name,
-            int value,
-            int minimum,
-            int maximum,
-            int defaultValue,
-            List<String> corrections) {
+            final String name,
+            final int value,
+            final int minimum,
+            final int maximum,
+            final int defaultValue,
+            final List<String> corrections) {
         if (value >= minimum && value <= maximum) {
             return value;
         }
@@ -246,11 +249,11 @@ public final class VeinMinerConfig {
     }
 
     private static LinkedHashSet<String> normalizeIdentifiers(
-            String name, LinkedHashSet<String> values, List<String> corrections) {
-        LinkedHashSet<String> normalized = new LinkedHashSet<>();
+            final String name, final LinkedHashSet<String> values, final List<String> corrections) {
+        final LinkedHashSet<String> normalized = new LinkedHashSet<>();
         if (values != null) {
             for (String value : values) {
-                Identifier identifier = value == null ? null : Identifier.tryParse(value);
+                final Identifier identifier = value == null ? null : Identifier.tryParse(value);
                 if (identifier == null) {
                     corrections.add("Removed invalid identifier from " + name + ": " + value);
                 } else if (normalized.size() < MAX_SELECTION_ENTRIES) {

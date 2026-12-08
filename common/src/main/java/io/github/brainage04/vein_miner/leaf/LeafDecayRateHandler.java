@@ -26,28 +26,29 @@ public final class LeafDecayRateHandler {
 
     private LeafDecayRateHandler() {}
 
-    public static void shutdown(MinecraftServer server) {
+    public static void shutdown(final MinecraftServer server) {
         pendingLeafDecays.clear();
         queuedLeafDecays.clear();
     }
 
-    public static boolean shouldCancelVanillaDecay(BlockState state) {
+    public static boolean shouldCancelVanillaDecay(final BlockState state) {
         return getLeafDecaySpeedMultiplier() > 1 && isDecayingLeaf(state);
     }
 
-    public static void queueIfDecaying(ServerLevel level, BlockPos pos, BlockState state) {
-        int multiplier = getLeafDecaySpeedMultiplier();
+    public static void queueIfDecaying(
+            final ServerLevel level, final BlockPos pos, final BlockState state) {
+        final int multiplier = getLeafDecaySpeedMultiplier();
         if (multiplier <= 1 || !isDecayingLeaf(state)) {
             return;
         }
 
-        int delay = sampleScaledDecayDelayTicks(level, multiplier);
+        final int delay = sampleScaledDecayDelayTicks(level, multiplier);
         if (delay <= 0) {
             return;
         }
 
-        BlockPos immutablePos = pos.immutable();
-        LeafDecayKey key = new LeafDecayKey(level.dimension(), immutablePos.asLong());
+        final BlockPos immutablePos = pos.immutable();
+        final LeafDecayKey key = new LeafDecayKey(level.dimension(), immutablePos.asLong());
         if (!queuedLeafDecays.add(key)) {
             return;
         }
@@ -57,11 +58,11 @@ public final class LeafDecayRateHandler {
                         level.dimension(), immutablePos, level.getServer().getTickCount() + delay));
     }
 
-    public static void tick(MinecraftServer server) {
+    public static void tick(final MinecraftServer server) {
         tick(server, server.getTickCount());
     }
 
-    static void tick(MinecraftServer server, int currentTick) {
+    static void tick(final MinecraftServer server, final int currentTick) {
         if (getLeafDecaySpeedMultiplier() <= 1) {
             shutdown(server);
             return;
@@ -70,9 +71,9 @@ public final class LeafDecayRateHandler {
             return;
         }
 
-        Iterator<PendingLeafDecay> iterator = pendingLeafDecays.iterator();
+        final Iterator<PendingLeafDecay> iterator = pendingLeafDecays.iterator();
         while (iterator.hasNext()) {
-            PendingLeafDecay pendingDecay = iterator.next();
+            final PendingLeafDecay pendingDecay = iterator.next();
             if (pendingDecay.executeAtTick > currentTick) {
                 continue;
             }
@@ -80,7 +81,7 @@ public final class LeafDecayRateHandler {
             queuedLeafDecays.remove(
                     new LeafDecayKey(pendingDecay.dimension, pendingDecay.leafPos.asLong()));
 
-            ServerLevel level = server.getLevel(pendingDecay.dimension);
+            final ServerLevel level = server.getLevel(pendingDecay.dimension);
             if (level == null
                     || !level.isLoaded(pendingDecay.leafPos)
                     || level.getGameRules().get(GameRules.RANDOM_TICK_SPEED) <= 0) {
@@ -91,8 +92,8 @@ public final class LeafDecayRateHandler {
         }
     }
 
-    private static void runQueuedLeafDecay(ServerLevel level, BlockPos leafPos) {
-        BlockState state = level.getBlockState(leafPos);
+    private static void runQueuedLeafDecay(final ServerLevel level, final BlockPos leafPos) {
+        final BlockState state = level.getBlockState(leafPos);
         if (!isDecayingLeaf(state)) {
             return;
         }
@@ -101,15 +102,17 @@ public final class LeafDecayRateHandler {
         level.removeBlock(leafPos, false);
     }
 
-    private static int sampleScaledDecayDelayTicks(ServerLevel level, int multiplier) {
-        int randomTickSpeed = level.getGameRules().get(GameRules.RANDOM_TICK_SPEED);
+    private static int sampleScaledDecayDelayTicks(final ServerLevel level, final int multiplier) {
+        final int randomTickSpeed = level.getGameRules().get(GameRules.RANDOM_TICK_SPEED);
         if (randomTickSpeed <= 0) {
             return -1;
         }
 
-        double missChancePerAttempt = 1.0D - (1.0D / RANDOM_TICK_SECTION_VOLUME);
-        double vanillaDecayChancePerTick = 1.0D - Math.pow(missChancePerAttempt, randomTickSpeed);
-        double scaledDecayChancePerTick = Math.min(1.0D, vanillaDecayChancePerTick * multiplier);
+        final double missChancePerAttempt = 1.0D - (1.0D / RANDOM_TICK_SECTION_VOLUME);
+        final double vanillaDecayChancePerTick =
+                1.0D - Math.pow(missChancePerAttempt, randomTickSpeed);
+        final double scaledDecayChancePerTick =
+                Math.min(1.0D, vanillaDecayChancePerTick * multiplier);
         if (scaledDecayChancePerTick <= 0.0D) {
             return -1;
         }
@@ -117,7 +120,7 @@ public final class LeafDecayRateHandler {
             return 1;
         }
 
-        double random = level.getRandom().nextDouble();
+        final double random = level.getRandom().nextDouble();
         return 1
                 + (int)
                         Math.floor(
@@ -126,11 +129,11 @@ public final class LeafDecayRateHandler {
     }
 
     private static int getLeafDecaySpeedMultiplier() {
-        VeinMinerConfig config = VeinMinerConfigManager.getConfig();
+        final VeinMinerConfig config = VeinMinerConfigManager.getConfig();
         return config.fastLeafDecayEnabled ? config.leafDecaySpeedMultiplier : 1;
     }
 
-    private static boolean isDecayingLeaf(BlockState state) {
+    private static boolean isDecayingLeaf(final BlockState state) {
         if (!(state.getBlock() instanceof LeavesBlock)) {
             return false;
         }

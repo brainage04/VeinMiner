@@ -27,11 +27,11 @@ public final class VeinMinerMiningGameTests {
     private VeinMinerMiningGameTests() {}
 
     public static void connectedOreVeinDropsRespectTelekinesisCompatibility(
-            GameTestHelper helper, boolean telekinesis) {
-        VeinMinerConfig config = VeinMinerConfigManager.getConfig();
-        boolean previousEnabled = config.enableVeinMining;
-        int previousMaxOreBlocks = config.maxOreBlocks;
-        LinkedHashSet<String> previousWhitelist = new LinkedHashSet<>(config.whitelist);
+            final GameTestHelper helper, final boolean telekinesis) {
+        final VeinMinerConfig config = VeinMinerConfigManager.getConfig();
+        final boolean previousEnabled = config.enableVeinMining;
+        final int previousMaxOreBlocks = config.maxOreBlocks;
+        final LinkedHashSet<String> previousWhitelist = new LinkedHashSet<>(config.whitelist);
 
         try {
             config.enableVeinMining = true;
@@ -39,7 +39,7 @@ public final class VeinMinerMiningGameTests {
             config.whitelist.clear();
             allowBlock(config, Blocks.DIAMOND_ORE);
 
-            ServerPlayer player = sneakingMiner(helper);
+            final ServerPlayer player = sneakingMiner(helper);
             helper.setBlock(ORIGIN, Blocks.DIAMOND_ORE);
             helper.setBlock(CONNECTED, Blocks.DIAMOND_ORE);
 
@@ -70,12 +70,12 @@ public final class VeinMinerMiningGameTests {
     }
 
     public static void equivalentOreBlockTypesFormOneVein(
-            GameTestHelper helper, boolean telekinesis) {
-        VeinMinerConfig config = VeinMinerConfigManager.getConfig();
-        boolean previousEnabled = config.enableVeinMining;
-        boolean previousBetterOreVeinMining = config.betterOreVeinMining;
-        int previousMaxOreBlocks = config.maxOreBlocks;
-        LinkedHashSet<String> previousWhitelist = new LinkedHashSet<>(config.whitelist);
+            final GameTestHelper helper, final boolean telekinesis) {
+        final VeinMinerConfig config = VeinMinerConfigManager.getConfig();
+        final boolean previousEnabled = config.enableVeinMining;
+        final boolean previousBetterOreVeinMining = config.betterOreVeinMining;
+        final int previousMaxOreBlocks = config.maxOreBlocks;
+        final LinkedHashSet<String> previousWhitelist = new LinkedHashSet<>(config.whitelist);
 
         try {
             config.enableVeinMining = true;
@@ -85,7 +85,7 @@ public final class VeinMinerMiningGameTests {
             allowBlock(config, Blocks.DIAMOND_ORE);
             allowBlock(config, Blocks.DEEPSLATE_DIAMOND_ORE);
 
-            ServerPlayer player = sneakingMiner(helper);
+            final ServerPlayer player = sneakingMiner(helper);
             helper.setBlock(ORIGIN, Blocks.DIAMOND_ORE);
             helper.setBlock(CONNECTED, Blocks.DEEPSLATE_DIAMOND_ORE);
 
@@ -116,8 +116,8 @@ public final class VeinMinerMiningGameTests {
         }
     }
 
-    private static ServerPlayer sneakingMiner(GameTestHelper helper) {
-        ServerPlayer player = (ServerPlayer) helper.makeMockServerPlayer(GameType.SURVIVAL);
+    private static ServerPlayer sneakingMiner(final GameTestHelper helper) {
+        final ServerPlayer player = (ServerPlayer) helper.makeMockServerPlayer(GameType.SURVIVAL);
         player.setShiftKeyDown(true);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND_PICKAXE));
         return player;

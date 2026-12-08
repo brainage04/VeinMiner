@@ -17,8 +17,8 @@ public abstract class BlockMiningCostMixin {
                             value = "INVOKE",
                             target =
                                     "Lnet/minecraft/server/level/ServerPlayer;causeFoodExhaustion(F)V"))
-    private void veinMiner$applyConfiguredExhaustionCost(
-            ServerPlayer player, float amount, Operation<Void> original) {
+    private void playerDestroy$applyConfiguredExhaustionCost(
+            final ServerPlayer player, final float amount, final Operation<Void> original) {
         if (VeinMiningHandler.isMiningAdditionalBlock()) {
             player.causeFoodExhaustion(VeinMiningHandler.additionalBlockExhaustionCost());
         } else {

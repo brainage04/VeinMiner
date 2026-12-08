@@ -14,11 +14,11 @@ import com.google.gson.JsonParser;
 import io.github.brainage04.brainagelib.gametest.GameTestPlayer;
 import io.github.brainage04.brainagelib.help.ServerModHelpRegistry;
 import io.github.brainage04.vein_miner.VeinMiner;
-import io.github.brainage04.vein_miner.config.AdjacencyMode;
+import io.github.brainage04.vein_miner.config.EnumAdjacencyMode;
 import io.github.brainage04.vein_miner.config.VeinMinerConfig;
 import io.github.brainage04.vein_miner.config.VeinMinerConfigManager;
-import io.github.brainage04.vein_miner.gametest.VeinMinerTestFixtures.BreakInterference;
 import io.github.brainage04.vein_miner.gametest.VeinMinerTestFixtures.ConfigSnapshot;
+import io.github.brainage04.vein_miner.gametest.VeinMinerTestFixtures.IBreakInterference;
 import io.github.brainage04.vein_miner.leaf.LeafDecayRateHandler;
 import io.github.brainage04.vein_miner.player.VeinMinerPlayerSettings;
 import java.io.IOException;
@@ -58,14 +58,14 @@ public final class VeinMinerPolicyGameTests {
 
     private VeinMinerPolicyGameTests() {}
 
-    public static void faceAdjacencyLeavesDiagonalOreIntact(GameTestHelper helper) {
-        VeinMinerConfig config = VeinMinerConfigManager.getConfig();
-        ConfigSnapshot snapshot = new ConfigSnapshot(config);
-        ServerPlayer player = createPlayer(helper, Items.DIAMOND_PICKAXE);
+    public static void faceAdjacencyLeavesDiagonalOreIntact(final GameTestHelper helper) {
+        final VeinMinerConfig config = VeinMinerConfigManager.getConfig();
+        final ConfigSnapshot snapshot = new ConfigSnapshot(config);
+        final ServerPlayer player = createPlayer(helper, Items.DIAMOND_PICKAXE);
         try {
             configureOreMining(config, 2);
-            config.adjacencyMode = AdjacencyMode.FACES;
-            BlockPos diagonal = ORIGIN.east().above();
+            config.adjacencyMode = EnumAdjacencyMode.FACES;
+            final BlockPos diagonal = ORIGIN.east().above();
             helper.setBlock(ORIGIN, Blocks.DIAMOND_ORE);
             helper.setBlock(diagonal, Blocks.DIAMOND_ORE);
 
@@ -80,10 +80,10 @@ public final class VeinMinerPolicyGameTests {
         helper.succeed();
     }
 
-    public static void categoryLimitCapsConnectedOreCount(GameTestHelper helper) {
-        VeinMinerConfig config = VeinMinerConfigManager.getConfig();
-        ConfigSnapshot snapshot = new ConfigSnapshot(config);
-        ServerPlayer player = createPlayer(helper, Items.DIAMOND_PICKAXE);
+    public static void categoryLimitCapsConnectedOreCount(final GameTestHelper helper) {
+        final VeinMinerConfig config = VeinMinerConfigManager.getConfig();
+        final ConfigSnapshot snapshot = new ConfigSnapshot(config);
+        final ServerPlayer player = createPlayer(helper, Items.DIAMOND_PICKAXE);
         try {
             configureOreMining(config, 2);
             helper.setBlock(ORIGIN, Blocks.DIAMOND_ORE);
@@ -102,10 +102,10 @@ public final class VeinMinerPolicyGameTests {
         helper.succeed();
     }
 
-    public static void blocksBeyondTheWorldBorderAreNotMined(GameTestHelper helper) {
-        VeinMinerConfig config = VeinMinerConfigManager.getConfig();
-        ConfigSnapshot snapshot = new ConfigSnapshot(config);
-        ServerPlayer player = createPlayer(helper, Items.DIAMOND_PICKAXE);
+    public static void blocksBeyondTheWorldBorderAreNotMined(final GameTestHelper helper) {
+        final VeinMinerConfig config = VeinMinerConfigManager.getConfig();
+        final ConfigSnapshot snapshot = new ConfigSnapshot(config);
+        final ServerPlayer player = createPlayer(helper, Items.DIAMOND_PICKAXE);
         Runnable restoreBorder = () -> {};
         try {
             configureOreMining(config, 4);
@@ -130,11 +130,11 @@ public final class VeinMinerPolicyGameTests {
     }
 
     public static void borderMovedDuringTheVeinStopsTheVeinThere(
-            GameTestHelper helper, BreakInterference interference) {
-        VeinMinerConfig config = VeinMinerConfigManager.getConfig();
-        ConfigSnapshot snapshot = new ConfigSnapshot(config);
-        ServerPlayer player = createPlayer(helper, Items.DIAMOND_PICKAXE);
-        Runnable[] restoreBorder = {() -> {}};
+            final GameTestHelper helper, final IBreakInterference interference) {
+        final VeinMinerConfig config = VeinMinerConfigManager.getConfig();
+        final ConfigSnapshot snapshot = new ConfigSnapshot(config);
+        final ServerPlayer player = createPlayer(helper, Items.DIAMOND_PICKAXE);
+        final Runnable[] restoreBorder = {() -> {}};
         try {
             configureOreMining(config, 3);
             helper.setBlock(ORIGIN, Blocks.DIAMOND_ORE);
@@ -159,12 +159,12 @@ public final class VeinMinerPolicyGameTests {
     }
 
     public static void refusedExtraBlockStaysWhileTheRestIsMined(
-            GameTestHelper helper, BreakInterference interference) {
-        VeinMinerConfig config = VeinMinerConfigManager.getConfig();
-        ConfigSnapshot snapshot = new ConfigSnapshot(config);
+            final GameTestHelper helper, final IBreakInterference interference) {
+        final VeinMinerConfig config = VeinMinerConfigManager.getConfig();
+        final ConfigSnapshot snapshot = new ConfigSnapshot(config);
         // A joined player: Fabric answers a refused break with a block update to its connection.
-        GameTestPlayer joined = GameTestPlayer.mock(helper, GameType.SURVIVAL);
-        ServerPlayer player = joined.player();
+        final GameTestPlayer joined = GameTestPlayer.mock(helper, GameType.SURVIVAL);
+        final ServerPlayer player = joined.player();
         prepareVeinMiner(player, new ItemStack(Items.DIAMOND_PICKAXE));
         try {
             configureOreMining(config, 3);
@@ -187,11 +187,11 @@ public final class VeinMinerPolicyGameTests {
         helper.succeed();
     }
 
-    public static void veinSearchLeavesUnloadedChunksUnloaded(GameTestHelper helper) {
-        VeinMinerConfig config = VeinMinerConfigManager.getConfig();
-        ConfigSnapshot snapshot = new ConfigSnapshot(config);
-        ServerPlayer player = createPlayer(helper, Items.DIAMOND_PICKAXE);
-        ChunkPos testChunk = ChunkPos.containing(helper.absolutePos(ORIGIN));
+    public static void veinSearchLeavesUnloadedChunksUnloaded(final GameTestHelper helper) {
+        final VeinMinerConfig config = VeinMinerConfigManager.getConfig();
+        final ConfigSnapshot snapshot = new ConfigSnapshot(config);
+        final ServerPlayer player = createPlayer(helper, Items.DIAMOND_PICKAXE);
+        final ChunkPos testChunk = ChunkPos.containing(helper.absolutePos(ORIGIN));
         try {
             configureOreMining(config, 32);
             assertVeinStopsBeforeChunk(
@@ -217,26 +217,26 @@ public final class VeinMinerPolicyGameTests {
      * base, leave every block of the next chunk and leave {@code missing} unloaded.
      */
     private static void assertVeinStopsBeforeChunk(
-            GameTestHelper helper,
-            ServerPlayer player,
-            ChunkPos testChunk,
-            int caseIndex,
-            Direction direction,
-            ChunkPos missing,
-            boolean loading) {
-        ServerLevel level = helper.getLevel();
-        ServerChunkCache chunks = level.getChunkSource();
-        ChunkPos base =
+            final GameTestHelper helper,
+            final ServerPlayer player,
+            final ChunkPos testChunk,
+            final int caseIndex,
+            final Direction direction,
+            final ChunkPos missing,
+            final boolean loading) {
+        final ServerLevel level = helper.getLevel();
+        final ServerChunkCache chunks = level.getChunkSource();
+        final ChunkPos base =
                 new ChunkPos(
                         testChunk.x() + FAR_CHUNK_OFFSET,
                         testChunk.z() + caseIndex * CHUNK_CASE_SPACING);
-        ChunkPos next =
+        final ChunkPos next =
                 new ChunkPos(base.x() + direction.getStepX(), base.z() + direction.getStepZ());
-        ChunkPos missingChunk = new ChunkPos(base.x() + missing.x(), base.z() + missing.z());
-        List<ChunkPos> ticketed = new ArrayList<>();
+        final ChunkPos missingChunk = new ChunkPos(base.x() + missing.x(), base.z() + missing.z());
+        final List<ChunkPos> ticketed = new ArrayList<>();
         for (int dx = -1; dx <= 2; dx++) {
             for (int dz = -1; dz <= 2; dz++) {
-                ChunkPos chunk = new ChunkPos(base.x() + dx, base.z() + dz);
+                final ChunkPos chunk = new ChunkPos(base.x() + dx, base.z() + dz);
                 if (!chunk.equals(missingChunk)
                         && (chunk.getChessboardDistance(base) <= 1
                                 || chunk.getChessboardDistance(next) <= 1)) {
@@ -244,14 +244,14 @@ public final class VeinMinerPolicyGameTests {
                 }
             }
         }
-        String name = "Case " + caseIndex + " (" + direction + ", missing " + missing + "): ";
+        final String name = "Case " + caseIndex + " (" + direction + ", missing " + missing + "): ";
         // The base's last two blocks along the vein, then every block of the next chunk.
-        int y = helper.absolutePos(ORIGIN).getY();
-        BlockPos origin =
+        final int y = helper.absolutePos(ORIGIN).getY();
+        final BlockPos origin =
                 base.getMiddleBlockPosition(y)
                         .relative(direction, SectionPos.SECTION_HALF_SIZE - 2);
-        int veinLength = 2 + SectionPos.SECTION_SIZE;
-        int quietFlags = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
+        final int veinLength = 2 + SectionPos.SECTION_SIZE;
+        final int quietFlags = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
         try {
             for (ChunkPos chunk : ticketed) {
                 chunks.addTicketWithRadius(CHUNK_CASE_TICKET, chunk, 0);
@@ -292,7 +292,7 @@ public final class VeinMinerPolicyGameTests {
                 level.setBlock(
                         origin.relative(direction, i), Blocks.AIR.defaultBlockState(), quietFlags);
             }
-            AABB vein =
+            final AABB vein =
                     AABB.encapsulatingFullBlocks(origin, origin.relative(direction, veinLength))
                             .inflate(3.0D);
             for (ItemEntity item : level.getEntitiesOfClass(ItemEntity.class, vein)) {
@@ -308,10 +308,10 @@ public final class VeinMinerPolicyGameTests {
     }
 
     public static void additionalBlocksUseConfiguredCostsAndAwardMiningStats(
-            GameTestHelper helper) {
-        VeinMinerConfig config = VeinMinerConfigManager.getConfig();
-        ConfigSnapshot snapshot = new ConfigSnapshot(config);
-        ServerPlayer player = createPlayer(helper, Items.DIAMOND_PICKAXE);
+            final GameTestHelper helper) {
+        final VeinMinerConfig config = VeinMinerConfigManager.getConfig();
+        final ConfigSnapshot snapshot = new ConfigSnapshot(config);
+        final ServerPlayer player = createPlayer(helper, Items.DIAMOND_PICKAXE);
         try {
             configureOreMining(config, 2);
             config.stopBeforeBreakingTool = false;
@@ -319,34 +319,36 @@ public final class VeinMinerPolicyGameTests {
             config.exhaustionCostPerBlock = 4.0F;
             helper.setBlock(ORIGIN, Blocks.DIAMOND_ORE);
             helper.setBlock(ORIGIN.east(), Blocks.DIAMOND_ORE);
-            int previousStat = player.getStats().getValue(Stats.BLOCK_MINED, Blocks.DIAMOND_ORE);
-            int previousToolUses =
+            final int previousStat =
+                    player.getStats().getValue(Stats.BLOCK_MINED, Blocks.DIAMOND_ORE);
+            final int previousToolUses =
                     player.getStats().getValue(Stats.ITEM_USED, Items.DIAMOND_PICKAXE);
-            float previousSaturation = player.getFoodData().getSaturationLevel();
+            final float previousSaturation = player.getFoodData().getSaturationLevel();
 
             destroyOrigin(helper, player);
             player.getFoodData().tick(player);
 
-            int minedBlocks =
+            final int minedBlocks =
                     player.getStats().getValue(Stats.BLOCK_MINED, Blocks.DIAMOND_ORE)
                             - previousStat;
             if (minedBlocks != 2) {
                 throw new AssertionError(
                         "Expected two diamond-ore mining statistics, found " + minedBlocks + ".");
             }
-            int toolUses =
+            final int toolUses =
                     player.getStats().getValue(Stats.ITEM_USED, Items.DIAMOND_PICKAXE)
                             - previousToolUses;
             helper.assertTrue(
                     toolUses == 2, "Expected two diamond-pickaxe uses, found " + toolUses);
-            int toolDamage = player.getMainHandItem().getDamageValue();
+            final int toolDamage = player.getMainHandItem().getDamageValue();
             if (toolDamage != 4) {
                 throw new AssertionError(
                         "Expected one vanilla and three configured durability damage, found "
                                 + toolDamage
                                 + ".");
             }
-            float saturationLoss = previousSaturation - player.getFoodData().getSaturationLevel();
+            final float saturationLoss =
+                    previousSaturation - player.getFoodData().getSaturationLevel();
             if (Math.abs(saturationLoss - 1.0F) > 0.0001F) {
                 throw new AssertionError(
                         "Expected configured exhaustion to consume one saturation point, found "
@@ -360,16 +362,16 @@ public final class VeinMinerPolicyGameTests {
         helper.succeed();
     }
 
-    public static void toolProtectionStopsBeforeLastDurabilityPoint(GameTestHelper helper) {
-        VeinMinerConfig config = VeinMinerConfigManager.getConfig();
-        ConfigSnapshot snapshot = new ConfigSnapshot(config);
-        ServerPlayer player = createPlayer(helper, Items.DIAMOND_PICKAXE);
+    public static void toolProtectionStopsBeforeLastDurabilityPoint(final GameTestHelper helper) {
+        final VeinMinerConfig config = VeinMinerConfigManager.getConfig();
+        final ConfigSnapshot snapshot = new ConfigSnapshot(config);
+        final ServerPlayer player = createPlayer(helper, Items.DIAMOND_PICKAXE);
         try {
             configureOreMining(config, 2);
             config.stopBeforeBreakingTool = true;
             config.minimumRemainingDurability = 1;
             config.durabilityCostPerBlock = 1;
-            ItemStack tool = player.getMainHandItem();
+            final ItemStack tool = player.getMainHandItem();
             tool.setDamageValue(tool.getMaxDamage() - 2);
             helper.setBlock(ORIGIN, Blocks.DIAMOND_ORE);
             helper.setBlock(ORIGIN.east(), Blocks.DIAMOND_ORE);
@@ -378,7 +380,7 @@ public final class VeinMinerPolicyGameTests {
 
             helper.assertBlockNotPresent(Blocks.DIAMOND_ORE, ORIGIN);
             if (helper.getBlockState(ORIGIN.east()).isAir()) {
-                ItemStack currentTool = player.getMainHandItem();
+                final ItemStack currentTool = player.getMainHandItem();
                 throw new AssertionError(
                         "Tool protection mined the extra block; captured damage="
                                 + tool.getDamageValue()
@@ -403,10 +405,10 @@ public final class VeinMinerPolicyGameTests {
         helper.succeed();
     }
 
-    public static void betterTreeMiningConnectsStrippedWoodFamily(GameTestHelper helper) {
-        VeinMinerConfig config = VeinMinerConfigManager.getConfig();
-        ConfigSnapshot snapshot = new ConfigSnapshot(config);
-        ServerPlayer player = createPlayer(helper, Items.DIAMOND_AXE);
+    public static void betterTreeMiningConnectsStrippedWoodFamily(final GameTestHelper helper) {
+        final VeinMinerConfig config = VeinMinerConfigManager.getConfig();
+        final ConfigSnapshot snapshot = new ConfigSnapshot(config);
+        final ServerPlayer player = createPlayer(helper, Items.DIAMOND_AXE);
         try {
             config.enableVeinMining = true;
             config.maxTreeBlocks = 2;
@@ -430,10 +432,10 @@ public final class VeinMinerPolicyGameTests {
         helper.succeed();
     }
 
-    public static void denyTagOverridesAllowedBlock(GameTestHelper helper) {
-        VeinMinerConfig config = VeinMinerConfigManager.getConfig();
-        ConfigSnapshot snapshot = new ConfigSnapshot(config);
-        ServerPlayer player = createPlayer(helper, Items.DIAMOND_PICKAXE);
+    public static void denyTagOverridesAllowedBlock(final GameTestHelper helper) {
+        final VeinMinerConfig config = VeinMinerConfigManager.getConfig();
+        final ConfigSnapshot snapshot = new ConfigSnapshot(config);
+        final ServerPlayer player = createPlayer(helper, Items.DIAMOND_PICKAXE);
         try {
             configureOreMining(config, 2);
             config.deniedTags.add(VeinMinerConfig.ORE_CATEGORY_TAG.location().toString());
@@ -451,17 +453,17 @@ public final class VeinMinerPolicyGameTests {
         helper.succeed();
     }
 
-    public static void personalWhitelistFurtherNarrowsServerSelection(GameTestHelper helper) {
-        VeinMinerConfig config = VeinMinerConfigManager.getConfig();
-        ConfigSnapshot snapshot = new ConfigSnapshot(config);
-        ServerPlayer player = createPlayer(helper, Items.DIAMOND_PICKAXE);
+    public static void personalWhitelistFurtherNarrowsServerSelection(final GameTestHelper helper) {
+        final VeinMinerConfig config = VeinMinerConfigManager.getConfig();
+        final ConfigSnapshot snapshot = new ConfigSnapshot(config);
+        final ServerPlayer player = createPlayer(helper, Items.DIAMOND_PICKAXE);
         try {
             configureOreMining(config, 2);
             config.betterOreVeinMining = true;
             allowBlock(config, Blocks.DEEPSLATE_DIAMOND_ORE);
             VeinMinerPlayerSettings.clearPersonalWhitelist(player);
             if (VeinMinerPlayerSettings.addPersonalBlock(player, Blocks.DIAMOND_ORE)
-                    != VeinMinerPlayerSettings.WhitelistAddResult.ADDED) {
+                    != VeinMinerPlayerSettings.EnumWhitelistAddResult.ADDED) {
                 throw new AssertionError("Expected diamond ore to enter the personal whitelist.");
             }
             helper.setBlock(ORIGIN, Blocks.DIAMOND_ORE);
@@ -478,11 +480,11 @@ public final class VeinMinerPolicyGameTests {
         helper.succeed();
     }
 
-    public static void fastLeafDecayHasAnIndependentMasterSwitch(GameTestHelper helper) {
-        VeinMinerConfig config = VeinMinerConfigManager.getConfig();
-        ConfigSnapshot snapshot = new ConfigSnapshot(config);
+    public static void fastLeafDecayHasAnIndependentMasterSwitch(final GameTestHelper helper) {
+        final VeinMinerConfig config = VeinMinerConfigManager.getConfig();
+        final ConfigSnapshot snapshot = new ConfigSnapshot(config);
         try {
-            BlockState decayingLeaves =
+            final BlockState decayingLeaves =
                     Blocks.OAK_LEAVES
                             .defaultBlockState()
                             .setValue(BlockStateProperties.PERSISTENT, false)
@@ -504,22 +506,22 @@ public final class VeinMinerPolicyGameTests {
         helper.succeed();
     }
 
-    public static void playerToggleIsPersistedInWorldStorage(GameTestHelper helper) {
-        ServerPlayer player = createPlayer(helper, Items.DIAMOND_PICKAXE);
+    public static void playerToggleIsPersistedInWorldStorage(final GameTestHelper helper) {
+        final ServerPlayer player = createPlayer(helper, Items.DIAMOND_PICKAXE);
         try {
             if (!VeinMinerPlayerSettings.setEnabled(player, false)) {
                 throw new AssertionError("Expected the player toggle to save.");
             }
-            Path settingsPath =
+            final Path settingsPath =
                     helper.getLevel()
                             .getServer()
                             .getWorldPath(LevelResource.ROOT)
                             .resolve("vein-miner-players.json");
-            JsonObject players =
+            final JsonObject players =
                     JsonParser.parseString(Files.readString(settingsPath))
                             .getAsJsonObject()
                             .getAsJsonObject("players");
-            JsonObject playerSettings = players.getAsJsonObject(player.getUUID().toString());
+            final JsonObject playerSettings = players.getAsJsonObject(player.getUUID().toString());
             if (playerSettings == null || playerSettings.get("enabled").getAsBoolean()) {
                 throw new AssertionError("Expected the disabled player toggle in world storage.");
             }
@@ -531,8 +533,8 @@ public final class VeinMinerPolicyGameTests {
         helper.succeed();
     }
 
-    public static void combinedServerHelpIncludesVeinMiner(GameTestHelper helper) {
-        boolean registered =
+    public static void combinedServerHelpIncludesVeinMiner(final GameTestHelper helper) {
+        final boolean registered =
                 ServerModHelpRegistry.entries().stream()
                         .anyMatch(
                                 entry ->

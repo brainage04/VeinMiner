@@ -2,7 +2,7 @@ package io.github.brainage04.vein_miner.config;
 
 import com.google.gson.annotations.SerializedName;
 
-public enum AdjacencyMode {
+public enum EnumAdjacencyMode {
     @SerializedName("faces")
     FACES("faces"),
     @SerializedName("faces_edges")
@@ -12,12 +12,12 @@ public enum AdjacencyMode {
 
     private final String serializedName;
 
-    AdjacencyMode(String serializedName) {
+    EnumAdjacencyMode(final String serializedName) {
         this.serializedName = serializedName;
     }
 
-    public boolean includes(int dx, int dy, int dz) {
-        int changedAxes = (dx == 0 ? 0 : 1) + (dy == 0 ? 0 : 1) + (dz == 0 ? 0 : 1);
+    public boolean includes(final int dx, final int dy, final int dz) {
+        final int changedAxes = (dx == 0 ? 0 : 1) + (dy == 0 ? 0 : 1) + (dz == 0 ? 0 : 1);
         return switch (this) {
             case FACES -> changedAxes == 1;
             case FACES_EDGES -> changedAxes <= 2;
@@ -26,6 +26,6 @@ public enum AdjacencyMode {
     }
 
     public String serializedName() {
-        return serializedName;
+        return this.serializedName;
     }
 }

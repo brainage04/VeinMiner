@@ -5,12 +5,12 @@ import net.minecraft.gametest.framework.GameTestHelper;
 
 public class VeinMinerTelekinesisGameTest {
     @GameTest
-    public void veinDropsReachTheMinerThroughTelekinesis(GameTestHelper context) {
+    public void veinDropsReachTheMinerThroughTelekinesis(final GameTestHelper context) {
         VeinMinerTelekinesisGameTests.veinDropsReachTheMinerThroughTelekinesis(context);
     }
 
     @GameTest
-    public void veinDropsStayInTheWorldWithTelekinesisOff(GameTestHelper context) {
+    public void veinDropsStayInTheWorldWithTelekinesisOff(final GameTestHelper context) {
         VeinMinerTelekinesisGameTests.veinDropsStayInTheWorldWithTelekinesisOff(context);
     }
 }

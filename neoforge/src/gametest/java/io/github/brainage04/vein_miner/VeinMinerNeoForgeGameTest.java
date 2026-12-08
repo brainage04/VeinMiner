@@ -17,7 +17,7 @@ import net.neoforged.neoforge.registries.RegisterEvent;
 @EventBusSubscriber(modid = VeinMiner.MOD_ID)
 public final class VeinMinerNeoForgeGameTest {
     @SubscribeEvent
-    public static void registerTestFunctions(RegisterEvent event) {
+    public static void registerTestFunctions(final RegisterEvent event) {
         register(
                 event,
                 "queued_decay_honours_disable_and_shutdown",
@@ -146,7 +146,7 @@ public final class VeinMinerNeoForgeGameTest {
     }
 
     private static void register(
-            RegisterEvent event, String path, Consumer<GameTestHelper> function) {
+            final RegisterEvent event, final String path, final Consumer<GameTestHelper> function) {
         event.register(
                 BuiltInRegistries.TEST_FUNCTION.key(),
                 Identifier.fromNamespaceAndPath(VeinMiner.MOD_ID, path),

@@ -17,7 +17,7 @@ public final class VeinMinerLeafGameTests {
 
     private VeinMinerLeafGameTests() {}
 
-    public static void queuedDecayHonoursDisableAndShutdown(GameTestHelper helper) {
+    public static void queuedDecayHonoursDisableAndShutdown(final GameTestHelper helper) {
         try (Scenario scenario = new Scenario(helper)) {
             scenario.queue();
             scenario.config.fastLeafDecayEnabled = false;
@@ -40,7 +40,7 @@ public final class VeinMinerLeafGameTests {
         helper.succeed();
     }
 
-    public static void queuedDecayHonoursRandomTickRuleAndLeafState(GameTestHelper helper) {
+    public static void queuedDecayHonoursRandomTickRuleAndLeafState(final GameTestHelper helper) {
         try (Scenario scenario = new Scenario(helper)) {
             scenario.queue();
             scenario.level.getGameRules().set(GameRules.RANDOM_TICK_SPEED, 0, scenario.server);
@@ -77,36 +77,39 @@ public final class VeinMinerLeafGameTests {
                         .setValue(BlockStateProperties.PERSISTENT, false)
                         .setValue(BlockStateProperties.DISTANCE, LeavesBlock.DECAY_DISTANCE);
 
-        private Scenario(GameTestHelper helper) {
+        private Scenario(final GameTestHelper helper) {
             this.helper = helper;
-            level = helper.getLevel();
-            server = level.getServer();
-            config = VeinMinerConfigManager.getConfig();
-            enabled = config.fastLeafDecayEnabled;
-            multiplier = config.leafDecaySpeedMultiplier;
-            randomTickSpeed = level.getGameRules().get(GameRules.RANDOM_TICK_SPEED);
-            LeafDecayRateHandler.shutdown(server);
-            config.fastLeafDecayEnabled = true;
-            config.leafDecaySpeedMultiplier = 1000;
-            level.getGameRules().set(GameRules.RANDOM_TICK_SPEED, 4096, server);
+            this.level = helper.getLevel();
+            this.server = this.level.getServer();
+            this.config = VeinMinerConfigManager.getConfig();
+            this.enabled = this.config.fastLeafDecayEnabled;
+            this.multiplier = this.config.leafDecaySpeedMultiplier;
+            this.randomTickSpeed = this.level.getGameRules().get(GameRules.RANDOM_TICK_SPEED);
+            LeafDecayRateHandler.shutdown(this.server);
+            this.config.fastLeafDecayEnabled = true;
+            this.config.leafDecaySpeedMultiplier = 1000;
+            this.level.getGameRules().set(GameRules.RANDOM_TICK_SPEED, 4096, this.server);
         }
 
         private void queue() {
-            level.setBlock(helper.absolutePos(LEAF), decaying, 2);
-            LeafDecayRateHandler.queueIfDecaying(level, helper.absolutePos(LEAF), decaying);
+            this.level.setBlock(this.helper.absolutePos(LEAF), this.decaying, 2);
+            LeafDecayRateHandler.queueIfDecaying(
+                    this.level, this.helper.absolutePos(LEAF), this.decaying);
         }
 
         private void drain() {
             // The selected multiplier and rule guarantee a one-tick delay, without waiting or RNG.
-            LeafDecayRateHandler.tick(server, server.getTickCount() + 1);
+            LeafDecayRateHandler.tick(this.server, this.server.getTickCount() + 1);
         }
 
         @Override
         public void close() {
-            LeafDecayRateHandler.shutdown(server);
-            config.fastLeafDecayEnabled = enabled;
-            config.leafDecaySpeedMultiplier = multiplier;
-            level.getGameRules().set(GameRules.RANDOM_TICK_SPEED, randomTickSpeed, server);
+            LeafDecayRateHandler.shutdown(this.server);
+            this.config.fastLeafDecayEnabled = this.enabled;
+            this.config.leafDecaySpeedMultiplier = this.multiplier;
+            this.level
+                    .getGameRules()
+                    .set(GameRules.RANDOM_TICK_SPEED, this.randomTickSpeed, this.server);
         }
     }
 }

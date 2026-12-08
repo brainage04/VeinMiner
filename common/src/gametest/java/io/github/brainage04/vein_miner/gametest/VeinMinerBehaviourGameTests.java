@@ -7,7 +7,7 @@ import static io.github.brainage04.vein_miner.gametest.VeinMinerTestFixtures.res
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import io.github.brainage04.brainagelib.gametest.GameTestPlayer;
 import io.github.brainage04.vein_miner.command.VeinMinerCommand;
-import io.github.brainage04.vein_miner.config.ActivationMode;
+import io.github.brainage04.vein_miner.config.EnumActivationMode;
 import io.github.brainage04.vein_miner.config.VeinMinerConfig;
 import io.github.brainage04.vein_miner.config.VeinMinerConfigManager;
 import io.github.brainage04.vein_miner.player.VeinMinerPlayerSettings;
@@ -29,14 +29,15 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.LevelResource;
 
 public final class VeinMinerBehaviourGameTests {
-    public static void playerSettingsFromPreviousVersionLoad(GameTestHelper helper) {
-        var server = helper.getLevel().getServer();
-        Path file = server.getWorldPath(LevelResource.ROOT).resolve("vein-miner-players.json");
-        ServerPlayer player = player(helper);
+    public static void playerSettingsFromPreviousVersionLoad(final GameTestHelper helper) {
+        final var server = helper.getLevel().getServer();
+        final Path file =
+                server.getWorldPath(LevelResource.ROOT).resolve("vein-miner-players.json");
+        final ServerPlayer player = player(helper);
         try {
-            byte[] original = Files.readAllBytes(file);
+            final byte[] original = Files.readAllBytes(file);
             try {
-                String previous =
+                final String previous =
                         "{\n  \"schemaVersion\": 1,\n  \"players\": {\n    \""
                                 + player.getUUID()
                                 + "\": {\n      \"enabled\": false,\n      \"activationMode\": \"while_not_sneaking\",\n"
@@ -48,7 +49,7 @@ public final class VeinMinerBehaviourGameTests {
                         !VeinMinerPlayerSettings.isEnabled(player), "The toggle must load");
                 helper.assertTrue(
                         VeinMinerPlayerSettings.activationMode(player)
-                                == ActivationMode.WHILE_NOT_SNEAKING,
+                                == EnumActivationMode.WHILE_NOT_SNEAKING,
                         "The activation mode must load");
                 helper.assertTrue(
                         VeinMinerPlayerSettings.personalWhitelist(player)
@@ -71,18 +72,19 @@ public final class VeinMinerBehaviourGameTests {
 
     private VeinMinerBehaviourGameTests() {}
 
-    public static void unreadablePlayerSettingsAreNotOverwritten(GameTestHelper helper) {
-        var server = helper.getLevel().getServer();
-        Path file = server.getWorldPath(LevelResource.ROOT).resolve("vein-miner-players.json");
-        ServerPlayer player = player(helper);
+    public static void unreadablePlayerSettingsAreNotOverwritten(final GameTestHelper helper) {
+        final var server = helper.getLevel().getServer();
+        final Path file =
+                server.getWorldPath(LevelResource.ROOT).resolve("vein-miner-players.json");
+        final ServerPlayer player = player(helper);
         try {
-            byte[] original = Files.readAllBytes(file);
+            final byte[] original = Files.readAllBytes(file);
             try {
                 for (String document :
                         List.of(
                                 "{\"schemaVersion\": 1, \"players\": {",
                                 "{\"schemaVersion\": 2, \"players\": {}}")) {
-                    byte[] bytes = document.getBytes(StandardCharsets.UTF_8);
+                    final byte[] bytes = document.getBytes(StandardCharsets.UTF_8);
                     Files.write(file, bytes);
                     VeinMinerPlayerSettings.load(server);
                     helper.assertTrue(
@@ -93,7 +95,8 @@ public final class VeinMinerBehaviourGameTests {
                             "The unsaved preference must still apply this session");
                     helper.assertTrue(
                             VeinMinerPlayerSettings.removePersonalBlock(player, Blocks.STONE)
-                                    == VeinMinerPlayerSettings.WhitelistRemoveResult.NOT_PRESENT,
+                                    == VeinMinerPlayerSettings.EnumWhitelistRemoveResult
+                                            .NOT_PRESENT,
                             "Removing an absent block must not count as a change");
                     helper.assertTrue(
                             !VeinMinerPlayerSettings.clearPersonalWhitelist(player),
@@ -117,25 +120,25 @@ public final class VeinMinerBehaviourGameTests {
         helper.succeed();
     }
 
-    public static void activationAndTogglesControlConnectedMining(GameTestHelper helper) {
-        VeinMinerConfig config = VeinMinerConfigManager.getConfig();
-        boolean enabled = config.enableVeinMining;
-        int limit = config.maxOreBlocks;
-        var deniedBlocks = new LinkedHashSet<>(config.deniedBlocks);
-        var deniedTags = new LinkedHashSet<>(config.deniedTags);
-        var whitelist = new LinkedHashSet<>(config.whitelist);
-        ServerPlayer player = player(helper);
+    public static void activationAndTogglesControlConnectedMining(final GameTestHelper helper) {
+        final VeinMinerConfig config = VeinMinerConfigManager.getConfig();
+        final boolean enabled = config.enableVeinMining;
+        final int limit = config.maxOreBlocks;
+        final var deniedBlocks = new LinkedHashSet<>(config.deniedBlocks);
+        final var deniedTags = new LinkedHashSet<>(config.deniedTags);
+        final var whitelist = new LinkedHashSet<>(config.whitelist);
+        final ServerPlayer player = player(helper);
         try {
             config.enableVeinMining = true;
             config.maxOreBlocks = 2;
             config.deniedBlocks.clear();
             config.deniedTags.clear();
             allowBlock(config, Blocks.DIAMOND_ORE);
-            for (ActivationMode mode : ActivationMode.values()) {
+            for (EnumActivationMode mode : EnumActivationMode.values()) {
                 VeinMinerPlayerSettings.setActivationMode(player, mode);
                 for (boolean sneaking : new boolean[] {false, true}) {
                     player.setShiftKeyDown(sneaking);
-                    boolean expected =
+                    final boolean expected =
                             switch (mode) {
                                 case ALWAYS -> true;
                                 case NEVER -> false;
@@ -145,7 +148,7 @@ public final class VeinMinerBehaviourGameTests {
                     minePair(helper, player, expected);
                 }
             }
-            VeinMinerPlayerSettings.setActivationMode(player, ActivationMode.ALWAYS);
+            VeinMinerPlayerSettings.setActivationMode(player, EnumActivationMode.ALWAYS);
             VeinMinerPlayerSettings.setEnabled(player, false);
             minePair(helper, player, false);
             VeinMinerPlayerSettings.setEnabled(player, true);
@@ -166,15 +169,15 @@ public final class VeinMinerBehaviourGameTests {
     }
 
     public static void personalCommandsPersistAndCannotOverrideServerDenials(
-            GameTestHelper helper) {
-        VeinMinerConfig config = VeinMinerConfigManager.getConfig();
-        var whitelist = new LinkedHashSet<>(config.whitelist);
-        var deniedBlocks = new LinkedHashSet<>(config.deniedBlocks);
-        var deniedTags = new LinkedHashSet<>(config.deniedTags);
-        GameTestPlayer fixture =
+            final GameTestHelper helper) {
+        final VeinMinerConfig config = VeinMinerConfigManager.getConfig();
+        final var whitelist = new LinkedHashSet<>(config.whitelist);
+        final var deniedBlocks = new LinkedHashSet<>(config.deniedBlocks);
+        final var deniedTags = new LinkedHashSet<>(config.deniedTags);
+        final GameTestPlayer fixture =
                 GameTestPlayer.join(helper, "VmCommands").gameMode(GameType.SURVIVAL);
-        ServerPlayer player = fixture.player();
-        CommandSourceStack source = player.createCommandSourceStack();
+        final ServerPlayer player = fixture.player();
+        final CommandSourceStack source = player.createCommandSourceStack();
         try {
             config.deniedBlocks.clear();
             config.deniedTags.clear();
@@ -200,7 +203,7 @@ public final class VeinMinerBehaviourGameTests {
                     "Disabled preference must survive reload");
             helper.assertTrue(
                     VeinMinerPlayerSettings.activationMode(player)
-                            == ActivationMode.WHILE_NOT_SNEAKING,
+                            == EnumActivationMode.WHILE_NOT_SNEAKING,
                     "Activation mode must survive reload");
             helper.assertTrue(
                     VeinMinerPlayerSettings.allowsBlock(
@@ -230,15 +233,16 @@ public final class VeinMinerBehaviourGameTests {
         helper.succeed();
     }
 
-    public static void adminCommandsPersistSettingsAndRejectInvalidLimits(GameTestHelper helper) {
-        VeinMinerConfig config = VeinMinerConfigManager.getConfig();
-        boolean enabled = config.enableVeinMining;
-        int ore = config.maxOreBlocks;
-        int tree = config.maxTreeBlocks;
-        int other = config.maxOtherBlocks;
-        CommandSourceStack source =
+    public static void adminCommandsPersistSettingsAndRejectInvalidLimits(
+            final GameTestHelper helper) {
+        final VeinMinerConfig config = VeinMinerConfigManager.getConfig();
+        final boolean enabled = config.enableVeinMining;
+        final int ore = config.maxOreBlocks;
+        final int tree = config.maxTreeBlocks;
+        final int other = config.maxOtherBlocks;
+        final CommandSourceStack source =
                 helper.getLevel().getServer().createCommandSourceStack().withSuppressedOutput();
-        ServerPlayer player = player(helper);
+        final ServerPlayer player = player(helper);
         try {
             run(source, "veinminer admin disable");
             run(source, "veinminer admin limit ore 7");
@@ -247,7 +251,7 @@ public final class VeinMinerBehaviourGameTests {
             config.enableVeinMining = true;
             config.maxOreBlocks = 1;
             run(source, "veinminer admin reload");
-            VeinMinerConfig reloaded = VeinMinerConfigManager.getConfig();
+            final VeinMinerConfig reloaded = VeinMinerConfigManager.getConfig();
             helper.assertTrue(
                     !reloaded.enableVeinMining
                             && reloaded.maxOreBlocks == 7
@@ -261,7 +265,7 @@ public final class VeinMinerBehaviourGameTests {
                     !reloaded.enableVeinMining && reloaded.maxOreBlocks == 7,
                     "Rejected commands must leave policy unchanged");
         } finally {
-            VeinMinerConfig current = VeinMinerConfigManager.getConfig();
+            final VeinMinerConfig current = VeinMinerConfigManager.getConfig();
             current.enableVeinMining = enabled;
             current.maxOreBlocks = ore;
             current.maxTreeBlocks = tree;
@@ -272,11 +276,11 @@ public final class VeinMinerBehaviourGameTests {
         helper.succeed();
     }
 
-    public static void globalClearConfirmationDoesNotSurviveShutdown(GameTestHelper helper) {
-        VeinMinerConfig config = VeinMinerConfigManager.getConfig();
-        var whitelist = new LinkedHashSet<>(config.whitelist);
-        ServerPlayer player = player(helper);
-        CommandSourceStack source =
+    public static void globalClearConfirmationDoesNotSurviveShutdown(final GameTestHelper helper) {
+        final VeinMinerConfig config = VeinMinerConfigManager.getConfig();
+        final var whitelist = new LinkedHashSet<>(config.whitelist);
+        final ServerPlayer player = player(helper);
+        final CommandSourceStack source =
                 helper.getLevel()
                         .getServer()
                         .createCommandSourceStack()
@@ -304,8 +308,8 @@ public final class VeinMinerBehaviourGameTests {
         helper.succeed();
     }
 
-    private static ServerPlayer player(GameTestHelper helper) {
-        ServerPlayer player = (ServerPlayer) helper.makeMockServerPlayer(GameType.SURVIVAL);
+    private static ServerPlayer player(final GameTestHelper helper) {
+        final ServerPlayer player = (ServerPlayer) helper.makeMockServerPlayer(GameType.SURVIVAL);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND_PICKAXE));
         VeinMinerPlayerSettings.setEnabled(player, true);
         VeinMinerPlayerSettings.setPersonalWhitelistEnabled(player, false);
@@ -313,7 +317,7 @@ public final class VeinMinerBehaviourGameTests {
     }
 
     private static void minePair(
-            GameTestHelper helper, ServerPlayer player, boolean connectedMined) {
+            final GameTestHelper helper, final ServerPlayer player, final boolean connectedMined) {
         helper.setBlock(ORIGIN, Blocks.DIAMOND_ORE);
         helper.setBlock(ORIGIN.east(), Blocks.DIAMOND_ORE);
         helper.assertTrue(
@@ -324,7 +328,7 @@ public final class VeinMinerBehaviourGameTests {
                 "Connected mining did not match the activation/tool policy");
     }
 
-    private static int execute(CommandSourceStack source, String command) {
+    private static int execute(final CommandSourceStack source, final String command) {
         try {
             return source.getServer().getCommands().getDispatcher().execute(command, source);
         } catch (CommandSyntaxException exception) {
@@ -332,13 +336,13 @@ public final class VeinMinerBehaviourGameTests {
         }
     }
 
-    private static void run(CommandSourceStack source, String command) {
+    private static void run(final CommandSourceStack source, final String command) {
         if (execute(source, command) != 1) {
             throw new AssertionError("Command failed: /" + command);
         }
     }
 
-    private static void expectRejected(CommandSourceStack source, String command) {
+    private static void expectRejected(final CommandSourceStack source, final String command) {
         try {
             source.getServer().getCommands().getDispatcher().execute(command, source);
             throw new AssertionError("Command should have been rejected: /" + command);

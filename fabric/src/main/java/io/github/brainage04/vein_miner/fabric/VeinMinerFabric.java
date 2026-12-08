@@ -1,7 +1,7 @@
 package io.github.brainage04.vein_miner.fabric;
 
 import io.github.brainage04.vein_miner.VeinMiner;
-import io.github.brainage04.vein_miner.platform.ServerPlatform;
+import io.github.brainage04.vein_miner.platform.IServerPlatform;
 import java.nio.file.Path;
 import java.util.function.Consumer;
 import net.fabricmc.api.ModInitializer;
@@ -12,7 +12,7 @@ import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.server.MinecraftServer;
 
-public final class VeinMinerFabric implements ModInitializer, ServerPlatform {
+public final class VeinMinerFabric implements ModInitializer, IServerPlatform {
     @Override
     public void onInitialize() {
         VeinMiner.initialize(this);
@@ -24,28 +24,28 @@ public final class VeinMinerFabric implements ModInitializer, ServerPlatform {
     }
 
     @Override
-    public void registerCommands(CommandRegistrar registrar) {
+    public void registerCommands(final ICommandRegistrar registrar) {
         CommandRegistrationCallback.EVENT.register(
                 (dispatcher, context, environment) -> registrar.register(dispatcher, context));
     }
 
     @Override
-    public void registerBlockBreak(BlockBreakCallback callback) {
+    public void registerBlockBreak(final IBlockBreakCallback callback) {
         PlayerBlockBreakEvents.BEFORE.register(callback::beforeBreak);
     }
 
     @Override
-    public void registerServerTick(Consumer<MinecraftServer> callback) {
+    public void registerServerTick(final Consumer<MinecraftServer> callback) {
         ServerTickEvents.END_SERVER_TICK.register(callback::accept);
     }
 
     @Override
-    public void registerServerStarted(Consumer<MinecraftServer> callback) {
+    public void registerServerStarted(final Consumer<MinecraftServer> callback) {
         ServerLifecycleEvents.SERVER_STARTED.register(callback::accept);
     }
 
     @Override
-    public void registerServerStopping(Consumer<MinecraftServer> callback) {
+    public void registerServerStopping(final Consumer<MinecraftServer> callback) {
         ServerLifecycleEvents.SERVER_STOPPING.register(callback::accept);
     }
 }

@@ -55,7 +55,7 @@ public final class VeinMinerConfigManager {
 
     private VeinMinerConfigManager() {}
 
-    public static synchronized void initialize(Path configDirectory) {
+    public static synchronized void initialize(final Path configDirectory) {
         file =
                 ConfigFile.builder(
                                 configDirectory.resolve("vein_miner.json"),
@@ -92,14 +92,14 @@ public final class VeinMinerConfigManager {
         };
     }
 
-    private static VeinMinerConfig decode(JsonElement element) {
+    private static VeinMinerConfig decode(final JsonElement element) {
         if (!(element instanceof JsonObject document)) {
             throw new JsonParseException("Expected a JSON object");
         }
-        VeinMinerConfig loadedConfig = GSON.fromJson(document, VeinMinerConfig.class);
+        final VeinMinerConfig loadedConfig = GSON.fromJson(document, VeinMinerConfig.class);
         boolean migrated = migrateLegacyVeinSize(document, loadedConfig);
         migrated |= migrateLegacyWhitelist(document, loadedConfig);
-        List<String> corrections = loadedConfig.normalize();
+        final List<String> corrections = loadedConfig.normalize();
         for (String correction : corrections) {
             VeinMiner.LOGGER.warn("Vein Miner config correction: {}", correction);
         }
@@ -107,19 +107,21 @@ public final class VeinMinerConfigManager {
         return loadedConfig;
     }
 
-    static boolean migrateLegacyVeinSize(JsonObject document, VeinMinerConfig loadedConfig) {
+    static boolean migrateLegacyVeinSize(
+            final JsonObject document, final VeinMinerConfig loadedConfig) {
         if (!document.has("veinSize") || hasCategoryLimits(document)) {
             return false;
         }
 
-        int legacyLimit;
+        final int legacyLimit;
         try {
             legacyLimit = document.get("veinSize").getAsInt();
         } catch (NumberFormatException | UnsupportedOperationException exception) {
             VeinMiner.LOGGER.warn("Ignoring invalid legacy veinSize; using category defaults");
             return true;
         }
-        int migratedLimit = Math.max(1, Math.min(VeinMinerConfig.MAX_BLOCKS_PER_VEIN, legacyLimit));
+        final int migratedLimit =
+                Math.max(1, Math.min(VeinMinerConfig.MAX_BLOCKS_PER_VEIN, legacyLimit));
         loadedConfig.maxOreBlocks = migratedLimit;
         loadedConfig.maxTreeBlocks = migratedLimit;
         loadedConfig.maxOtherBlocks = migratedLimit;
@@ -135,7 +137,8 @@ public final class VeinMinerConfigManager {
      * (v1.0.1 VeinMinerConfig.java:15 is a primitive field that Gson always writes), so a file
      * without it was written by hand for a later version.
      */
-    static boolean migrateLegacyWhitelist(JsonObject document, VeinMinerConfig loadedConfig) {
+    static boolean migrateLegacyWhitelist(
+            final JsonObject document, final VeinMinerConfig loadedConfig) {
         if (!document.has("veinSize")
                 || !document.has("whitelist")
                 || document.has("allowedTags")
@@ -149,7 +152,7 @@ public final class VeinMinerConfigManager {
         return true;
     }
 
-    private static boolean hasCategoryLimits(JsonObject document) {
+    private static boolean hasCategoryLimits(final JsonObject document) {
         return document.has("maxOreBlocks")
                 || document.has("maxTreeBlocks")
                 || document.has("maxOtherBlocks");

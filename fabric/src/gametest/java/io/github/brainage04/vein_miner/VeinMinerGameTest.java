@@ -7,13 +7,13 @@ import net.minecraft.gametest.framework.GameTestHelper;
 
 public class VeinMinerGameTest {
     @GameTest
-    public void connectedOreVeinDropsRespectTelekinesisCompatibility(GameTestHelper context) {
+    public void connectedOreVeinDropsRespectTelekinesisCompatibility(final GameTestHelper context) {
         VeinMinerMiningGameTests.connectedOreVeinDropsRespectTelekinesisCompatibility(
                 context, telekinesisLoaded());
     }
 
     @GameTest
-    public void equivalentOreBlockTypesFormOneVein(GameTestHelper context) {
+    public void equivalentOreBlockTypesFormOneVein(final GameTestHelper context) {
         VeinMinerMiningGameTests.equivalentOreBlockTypesFormOneVein(context, telekinesisLoaded());
     }
 
