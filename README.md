@@ -24,14 +24,14 @@ Vein Miner is a server-side Fabric and NeoForge mod for Minecraft 26.3 that mine
 `/veinminer` shows global and personal state plus relevant help:
 
 - `/veinminer help`
-- `/veinminer toggle` - switches Vein Miner on or off for you
+- `/veinminer toggle`
 - `/veinminer enable`
 - `/veinminer disable`
-- `/veinminer mode while_sneaking` - vein mine only while sneaking, which is the default
+- `/veinminer mode while_sneaking` (default)
 - `/veinminer mode while_not_sneaking`
 - `/veinminer mode always`
 - `/veinminer mode never`
-- `/veinminer whitelist` - shows your personal whitelist, the blocks Vein Miner is limited to for you while it is enabled
+- `/veinminer whitelist` - shows whether your personal whitelist is on and how many blocks it holds, and while it is on Vein Miner mines only the blocks on it for you
 - `/veinminer whitelist enable`
 - `/veinminer whitelist disable`
 - `/veinminer whitelist add <block>`
@@ -56,10 +56,10 @@ Operator-only controls are under `/veinminer admin:`
 - `/veinminer admin durability protect_tool enable|disable` - when disabled, vein mining carries on even if the tool would break
 - `/veinminer admin exhaustion <amount>` - the hunger exhaustion each extra block adds (the default is 0.005)
 - `/veinminer admin better_ores enable|disable` - when enabled, mining an ore also mines its deepslate or normal variant
-- `/veinminer admin better_trees enable|disable` - when enabled, mining a log also mines the stripped, wood and log blocks of the same tree type
-- `/veinminer admin fast_leaf_decay enable|disable` - makes leaves left without a tree decay faster
-- `/veinminer admin fast_leaf_decay multiplier <amount>` - how many times faster, from 1 to 1000 (the default is 100)
-- `/veinminer admin selection blocks allow add|remove <block>` - adds a block to the blocks everyone can vein mine, or removes it
+- `/veinminer admin better_trees enable|disable` - when enabled, mining a log also mines the same tree's wood and stripped blocks
+- `/veinminer admin fast_leaf_decay enable|disable`
+- `/veinminer admin fast_leaf_decay multiplier <amount>` - how many times faster leaves left without a tree decay, from 1 to 1000 (the default is 100)
+- `/veinminer admin selection blocks allow add|remove <block>` - edits the blocks everyone can vein mine, besides the allowed tags (denied blocks and tags always win)
 - `/veinminer admin selection blocks allow list [page]`
 - `/veinminer admin selection blocks allow clear`
 - `/veinminer admin selection blocks deny add|remove <block>`
