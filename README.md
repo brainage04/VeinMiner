@@ -13,66 +13,52 @@ Vein Miner is a server-side Fabric and NeoForge mod for Minecraft 26.3 that mine
 
 ## Requirements
 
-- Fabric Loader >=0.19.5 w/ Fabric API or NeoForge >=26.3.0.99
-- BrainageLib >=2.0.0
-- Java >=25
+- Minecraft 26.3
+- Java 25+
+- [Fabric Loader](https://fabricmc.net/use/) 0.19.5+ with [Fabric API](https://modrinth.com/mod/fabric-api) ([download the latest release](https://modrinth.com/mod/fabric-api/versions)), or [NeoForge](https://neoforged.net/) 26.3.0.99+
+- [BrainageLib](https://github.com/brainage04/BrainageLib) 2.0.0+ ([download the latest release](https://github.com/brainage04/BrainageLib/releases/latest))
 
 ## Commands
 
 ### Player commands
 
-`/veinminer` shows global and personal state plus relevant help:
+`/veinminer` shows global and personal state plus relevant help.
 
-- `/veinminer help`
-- `/veinminer toggle`
-- `/veinminer enable`
-- `/veinminer disable`
-- `/veinminer mode while_sneaking` (default)
-- `/veinminer mode while_not_sneaking`
-- `/veinminer mode always`
-- `/veinminer mode never`
+- `/veinminer help | toggle | enable | disable`
+- `/veinminer mode while_sneaking | while_not_sneaking | always | never` (default: `while_sneaking`)
 - `/veinminer whitelist` - shows whether your personal whitelist is on and how many blocks it holds, and while it is on Vein Miner mines only the blocks on it for you
-- `/veinminer whitelist enable`
-- `/veinminer whitelist disable`
-- `/veinminer whitelist add <block>`
-- `/veinminer whitelist remove <block>`
+- `/veinminer whitelist enable | disable | clear`
+- `/veinminer whitelist add | remove <block>`
 - `/veinminer whitelist list [page]`
-- `/veinminer whitelist clear`
 
 Adding the first personal block enables the personal whitelist filter. Clearing it leaves an empty filter enabled, which intentionally prevents all vein mining until the player disables the filter or adds another allowed block.
 
 ### Operator commands
 
-Operator-only controls are under `/veinminer admin:`
+Operator-only controls are under `/veinminer admin`:
 
-- `/veinminer admin`
-- `/veinminer admin enable|disable|toggle`
-- `/veinminer admin reload`
-- `/veinminer admin default_mode while_sneaking|while_not_sneaking|always|never` - the mode players start with, until they pick their own
-- `/veinminer admin adjacency faces|faces_edges|faces_edges_corners` - which neighbouring blocks count as connected, as in Features (the default is `faces_edges_corners`)
-- `/veinminer admin limit ore|tree|other <blocks>` - the most blocks one break can mine, counting the block you broke (the defaults are 128, 256 and 64)
+- `/veinminer admin [enable | disable | toggle | reload]`
+- `/veinminer admin default_mode while_sneaking | while_not_sneaking | always | never` - the mode players start with, until they pick their own
+- `/veinminer admin adjacency faces | faces_edges | faces_edges_corners` - which neighbouring blocks count as connected, as in Features (the default is `faces_edges_corners`)
+- `/veinminer admin limit ore | tree | other <blocks>` - the most blocks one break can mine, counting the block you broke (the defaults are 128, 256 and 64)
 - `/veinminer admin durability cost <points>` - the durability each extra block costs the tool (the default is 1)
 - `/veinminer admin durability minimum_remaining <points>` - the durability the tool keeps, so mining stops before it drops below this (the default is 1)
-- `/veinminer admin durability protect_tool enable|disable` - when disabled, vein mining carries on even if the tool would break
+- `/veinminer admin durability protect_tool enable | disable` - when disabled, vein mining carries on even if the tool would break
 - `/veinminer admin exhaustion <amount>` - the hunger exhaustion each extra block adds (the default is 0.005)
-- `/veinminer admin better_ores enable|disable` - when enabled, mining an ore also mines its deepslate or normal variant
-- `/veinminer admin better_trees enable|disable` - when enabled, mining a log also mines the same tree's wood and stripped blocks
-- `/veinminer admin fast_leaf_decay enable|disable`
+- `/veinminer admin better_ores enable | disable` - when enabled, mining an ore also mines its deepslate or normal variant
+- `/veinminer admin better_trees enable | disable` - when enabled, mining a log also mines the same tree's wood and stripped blocks
+- `/veinminer admin fast_leaf_decay enable | disable`
 - `/veinminer admin fast_leaf_decay multiplier <amount>` - how many times faster leaves left without a tree decay, from 1 to 1000 (the default is 100)
-- `/veinminer admin selection blocks allow add|remove <block>` - edits the blocks everyone can vein mine, besides the allowed tags (denied blocks and tags always win)
-- `/veinminer admin selection blocks allow list [page]`
-- `/veinminer admin selection blocks allow clear`
-- `/veinminer admin selection blocks deny add|remove <block>`
+- `/veinminer admin selection blocks allow add | remove <block>` - edits the blocks everyone can vein mine, besides the allowed tags (denied blocks and tags always win)
+- `/veinminer admin selection blocks allow list [page] | clear`
+- `/veinminer admin selection blocks deny add | remove <block>`
 - `/veinminer admin selection blocks deny list [page]`
-- `/veinminer admin selection tags allow add|remove <tag-id>`
+- `/veinminer admin selection tags allow add | remove <tag-id>`
 - `/veinminer admin selection tags allow list [page]`
-- `/veinminer admin selection tags deny add|remove <tag-id>`
+- `/veinminer admin selection tags deny add | remove <tag-id>`
 - `/veinminer admin selection tags deny list [page]`
 
-### BrainageLib commands
-
-- `/servermods help` - prints the help lists for all mods which depend on BrainageLib
-- `/servermods config` - (operators only) prints the settings command for each mod which depends on BrainageLib
+VeinMiner also uses BrainageLib's `/servermods` commands, listed in [BrainageLib's README](https://github.com/brainage04/BrainageLib#commands).
 
 ## Config
 
