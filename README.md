@@ -55,7 +55,7 @@ Operator-only controls are under `/veinminer admin`:
 
 Vein Miner also uses BrainageLib's `/servermods` commands, listed in [BrainageLib's README](https://github.com/brainage04/BrainageLib#commands).
 
-## Configuration
+## Config
 
 Global config is stored in `config/vein_miner.json`.
 
@@ -67,6 +67,7 @@ When [Telekinesis](https://github.com/brainage04/Telekinesis) is installed, drop
 
 ## Documentation
 
+- [Building and GameTests](https://github.com/brainage04/MinecraftModConventions/blob/main/docs/GRADLE_RUN_TASKS.md)
+- [Releases](https://github.com/brainage04/MinecraftModConventions/blob/main/docs/RELEASE.md)
+- [Modrinth and CurseForge publishing](https://github.com/brainage04/MinecraftModConventions/blob/main/docs/MODRINTH.md)
 - [Development](docs/DEVELOPMENT.md) - builds and tests
-- [Release automation](docs/RELEASE.md) - release workflow
-- [Modrinth publishing](docs/MODRINTH.md) - optional Modrinth publishing setup
