@@ -22,7 +22,7 @@ Vein Miner is a server-side Fabric and NeoForge mod for Minecraft 26.3 that mine
 
 ### Player commands
 
-- `/veinminer [help | toggle | enable | disable]` - without an argument, shows global and personal state plus relevant help
+- `/veinminer [help | status | toggle | enable | disable]` - without an argument or with `status`, shows global and personal state plus relevant help
 - `/veinminer mode while_sneaking | while_not_sneaking | always | never` (default: `while_sneaking`)
 - `/veinminer whitelist` - shows whether your personal whitelist is on and how many blocks it holds, and while it is on Vein Miner mines only the blocks on it for you
 - `/veinminer whitelist enable | disable | clear | list [<page>]`

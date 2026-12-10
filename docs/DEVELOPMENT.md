@@ -10,7 +10,7 @@ The server GameTests live in `common/src/gametest`. `fabric/src/gametest` and `n
 
 The `telekinesis` integration GameTest suite (`common/src/telekinesis`, registered by `fabric/src/telekinesis` and `neoforge/src/telekinesis`) mines a vein with [Telekinesis](https://github.com/brainage04/Telekinesis) loaded: the drops and experience go to the miner, nothing stays in the world, and the tool pays Vein Miner's durability cost. With the miner's Telekinesis turned off, the drops land in the world. Telekinesis is built from the commit pinned as `telekinesis_commit` in `gradle.properties` and is loaded only in this suite's runs (`:fabric:runTelekinesisGameTest`, `:neoforge:runTelekinesisGameTest` and their production runs, all part of `runAllGameTests`), never in the other GameTests or the release JARs.
 
-BrainageLib 2.0.0 and its test fixtures (`brainagelib-gametest`) are not on Maven Central. `ci_prepare_siblings` in `gradle.properties` makes CI clone BrainageLib at commit `d783aa0a761aa6523fbf3ed291d7b5ca288fbffc` (the `v2.0.0` tag) beside the checkout, as `../BrainageLib`, and publish it to its local repo. A local build needs the same:
+BrainageLib's test fixtures (`brainagelib-gametest`) are not on Maven Central. `ci_prepare_siblings` in `gradle.properties` makes CI clone BrainageLib at commit `d783aa0a761aa6523fbf3ed291d7b5ca288fbffc` (the `v2.0.0` tag) beside the checkout, as `../BrainageLib`, and publish it to its local repo. A local build needs the same:
 
 ```shell
 git clone --branch v2.0.0 https://github.com/brainage04/BrainageLib.git ../BrainageLib
