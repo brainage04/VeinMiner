@@ -232,7 +232,9 @@ class VeinSearchTest {
     }
 
     private static Set<Long> floodFill(
-            final BlockPos origin, final EnumAdjacencyMode adjacency, final Predicate<BlockPos> joins) {
+            final BlockPos origin,
+            final EnumAdjacencyMode adjacency,
+            final Predicate<BlockPos> joins) {
         final LongOpenHashSet seen = new LongOpenHashSet();
         final LongOpenHashSet region = new LongOpenHashSet();
         final LongArrayFIFOQueue queue = new LongArrayFIFOQueue();

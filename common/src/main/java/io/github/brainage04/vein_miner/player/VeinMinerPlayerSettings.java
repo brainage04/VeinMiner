@@ -111,7 +111,9 @@ public final class VeinMinerPlayerSettings {
         if (!removed) {
             return EnumWhitelistRemoveResult.NOT_PRESENT;
         }
-        return save() ? EnumWhitelistRemoveResult.REMOVED : EnumWhitelistRemoveResult.REMOVED_NOT_SAVED;
+        return save()
+                ? EnumWhitelistRemoveResult.REMOVED
+                : EnumWhitelistRemoveResult.REMOVED_NOT_SAVED;
     }
 
     public static synchronized boolean clearPersonalWhitelist(final ServerPlayer player) {

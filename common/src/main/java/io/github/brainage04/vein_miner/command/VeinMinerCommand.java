@@ -220,7 +220,8 @@ public final class VeinMinerCommand {
                                                         context ->
                                                                 setAdjacency(
                                                                         context.getSource(),
-                                                                        EnumAdjacencyMode.FACES_EDGES)))
+                                                                        EnumAdjacencyMode
+                                                                                .FACES_EDGES)))
                                 .then(
                                         literal("faces_edges_corners")
                                                 .executes(
@@ -233,7 +234,9 @@ public final class VeinMinerCommand {
                         literal("limit")
                                 .then(limitCommand("ore", VeinMinerConfig.EnumBlockCategory.ORE))
                                 .then(limitCommand("tree", VeinMinerConfig.EnumBlockCategory.TREE))
-                                .then(limitCommand("other", VeinMinerConfig.EnumBlockCategory.OTHER)))
+                                .then(
+                                        limitCommand(
+                                                "other", VeinMinerConfig.EnumBlockCategory.OTHER)))
                 .then(
                         literal("durability")
                                 .then(
@@ -486,7 +489,8 @@ public final class VeinMinerCommand {
     }
 
     /** What a block list holds: the argument's name, its type and how to read the entry. */
-    private record Entry<T>(String name, Supplier<ArgumentType<?>> type, IArgumentReader<T> reader) {
+    private record Entry<T>(
+            String name, Supplier<ArgumentType<?>> type, IArgumentReader<T> reader) {
         private RequiredArgumentBuilder<CommandSourceStack, ?> argument(
                 final SuggestionProvider<CommandSourceStack> suggestions,
                 final ISourceAction<T> action) {
@@ -600,7 +604,8 @@ public final class VeinMinerCommand {
         return FEEDBACK.success(source, "Your Vein Miner toggle is now %s.", false, onOff(enabled));
     }
 
-    private static int setPersonalMode(final CommandSourceStack source, final EnumActivationMode mode)
+    private static int setPersonalMode(
+            final CommandSourceStack source, final EnumActivationMode mode)
             throws CommandSyntaxException {
         final ServerPlayer player = source.getPlayerOrException();
         final boolean saved = VeinMinerPlayerSettings.setActivationMode(player, mode);
@@ -716,7 +721,8 @@ public final class VeinMinerCommand {
                 "Server-wide Vein Miner is now " + onOff(enabled) + ".");
     }
 
-    private static int setDefaultMode(final CommandSourceStack source, final EnumActivationMode mode) {
+    private static int setDefaultMode(
+            final CommandSourceStack source, final EnumActivationMode mode) {
         return updateConfig(
                 source,
                 config -> config.defaultActivationMode = mode,

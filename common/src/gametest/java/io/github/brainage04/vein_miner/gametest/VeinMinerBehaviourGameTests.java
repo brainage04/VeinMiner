@@ -95,7 +95,8 @@ public final class VeinMinerBehaviourGameTests {
                             "The unsaved preference must still apply this session");
                     helper.assertTrue(
                             VeinMinerPlayerSettings.removePersonalBlock(player, Blocks.STONE)
-                                    == VeinMinerPlayerSettings.EnumWhitelistRemoveResult.NOT_PRESENT,
+                                    == VeinMinerPlayerSettings.EnumWhitelistRemoveResult
+                                            .NOT_PRESENT,
                             "Removing an absent block must not count as a change");
                     helper.assertTrue(
                             !VeinMinerPlayerSettings.clearPersonalWhitelist(player),
