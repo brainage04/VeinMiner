@@ -14,10 +14,10 @@ import com.google.gson.JsonParser;
 import io.github.brainage04.brainagelib.gametest.GameTestPlayer;
 import io.github.brainage04.brainagelib.help.ServerModHelpRegistry;
 import io.github.brainage04.vein_miner.VeinMiner;
-import io.github.brainage04.vein_miner.config.AdjacencyMode;
+import io.github.brainage04.vein_miner.config.EnumAdjacencyMode;
 import io.github.brainage04.vein_miner.config.VeinMinerConfig;
 import io.github.brainage04.vein_miner.config.VeinMinerConfigManager;
-import io.github.brainage04.vein_miner.gametest.VeinMinerTestFixtures.BreakInterference;
+import io.github.brainage04.vein_miner.gametest.VeinMinerTestFixtures.IBreakInterference;
 import io.github.brainage04.vein_miner.gametest.VeinMinerTestFixtures.ConfigSnapshot;
 import io.github.brainage04.vein_miner.leaf.LeafDecayRateHandler;
 import io.github.brainage04.vein_miner.player.VeinMinerPlayerSettings;
@@ -64,7 +64,7 @@ public final class VeinMinerPolicyGameTests {
         final ServerPlayer player = createPlayer(helper, Items.DIAMOND_PICKAXE);
         try {
             configureOreMining(config, 2);
-            config.adjacencyMode = AdjacencyMode.FACES;
+            config.adjacencyMode = EnumAdjacencyMode.FACES;
             final BlockPos diagonal = ORIGIN.east().above();
             helper.setBlock(ORIGIN, Blocks.DIAMOND_ORE);
             helper.setBlock(diagonal, Blocks.DIAMOND_ORE);
@@ -130,7 +130,7 @@ public final class VeinMinerPolicyGameTests {
     }
 
     public static void borderMovedDuringTheVeinStopsTheVeinThere(
-            final GameTestHelper helper, final BreakInterference interference) {
+            final GameTestHelper helper, final IBreakInterference interference) {
         final VeinMinerConfig config = VeinMinerConfigManager.getConfig();
         final ConfigSnapshot snapshot = new ConfigSnapshot(config);
         final ServerPlayer player = createPlayer(helper, Items.DIAMOND_PICKAXE);
@@ -159,7 +159,7 @@ public final class VeinMinerPolicyGameTests {
     }
 
     public static void refusedExtraBlockStaysWhileTheRestIsMined(
-            final GameTestHelper helper, final BreakInterference interference) {
+            final GameTestHelper helper, final IBreakInterference interference) {
         final VeinMinerConfig config = VeinMinerConfigManager.getConfig();
         final ConfigSnapshot snapshot = new ConfigSnapshot(config);
         // A joined player: Fabric answers a refused break with a block update to its connection.
@@ -463,7 +463,7 @@ public final class VeinMinerPolicyGameTests {
             allowBlock(config, Blocks.DEEPSLATE_DIAMOND_ORE);
             VeinMinerPlayerSettings.clearPersonalWhitelist(player);
             if (VeinMinerPlayerSettings.addPersonalBlock(player, Blocks.DIAMOND_ORE)
-                    != VeinMinerPlayerSettings.WhitelistAddResult.ADDED) {
+                    != VeinMinerPlayerSettings.EnumWhitelistAddResult.ADDED) {
                 throw new AssertionError("Expected diamond ore to enter the personal whitelist.");
             }
             helper.setBlock(ORIGIN, Blocks.DIAMOND_ORE);

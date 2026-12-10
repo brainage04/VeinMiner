@@ -1,7 +1,7 @@
 package io.github.brainage04.vein_miner.fabric;
 
 import io.github.brainage04.vein_miner.VeinMiner;
-import io.github.brainage04.vein_miner.platform.ServerPlatform;
+import io.github.brainage04.vein_miner.platform.IServerPlatform;
 import java.nio.file.Path;
 import java.util.function.Consumer;
 import net.fabricmc.api.ModInitializer;
@@ -12,7 +12,7 @@ import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.server.MinecraftServer;
 
-public final class VeinMinerFabric implements ModInitializer, ServerPlatform {
+public final class VeinMinerFabric implements ModInitializer, IServerPlatform {
     @Override
     public void onInitialize() {
         VeinMiner.initialize(this);
@@ -24,13 +24,13 @@ public final class VeinMinerFabric implements ModInitializer, ServerPlatform {
     }
 
     @Override
-    public void registerCommands(final CommandRegistrar registrar) {
+    public void registerCommands(final ICommandRegistrar registrar) {
         CommandRegistrationCallback.EVENT.register(
                 (dispatcher, context, environment) -> registrar.register(dispatcher, context));
     }
 
     @Override
-    public void registerBlockBreak(final BlockBreakCallback callback) {
+    public void registerBlockBreak(final IBlockBreakCallback callback) {
         PlayerBlockBreakEvents.BEFORE.register(callback::beforeBreak);
     }
 

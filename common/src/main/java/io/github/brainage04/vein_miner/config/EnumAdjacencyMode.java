@@ -2,7 +2,7 @@ package io.github.brainage04.vein_miner.config;
 
 import com.google.gson.annotations.SerializedName;
 
-public enum AdjacencyMode {
+public enum EnumAdjacencyMode {
     @SerializedName("faces")
     FACES("faces"),
     @SerializedName("faces_edges")
@@ -12,7 +12,7 @@ public enum AdjacencyMode {
 
     private final String serializedName;
 
-    AdjacencyMode(final String serializedName) {
+    EnumAdjacencyMode(final String serializedName) {
         this.serializedName = serializedName;
     }
 

@@ -30,8 +30,8 @@ public final class VeinMinerConfig {
     public static final TagKey<Block> TREE_CATEGORY_TAG = blockTag("trees");
 
     public boolean enableVeinMining = true;
-    public ActivationMode defaultActivationMode = ActivationMode.WHILE_SNEAKING;
-    public AdjacencyMode adjacencyMode = AdjacencyMode.FACES_EDGES_CORNERS;
+    public EnumActivationMode defaultActivationMode = EnumActivationMode.WHILE_SNEAKING;
+    public EnumAdjacencyMode adjacencyMode = EnumAdjacencyMode.FACES_EDGES_CORNERS;
     public int maxOreBlocks = DEFAULT_MAX_ORE_BLOCKS;
     public int maxTreeBlocks = DEFAULT_MAX_TREE_BLOCKS;
     public int maxOtherBlocks = DEFAULT_MAX_OTHER_BLOCKS;
@@ -114,11 +114,11 @@ public final class VeinMinerConfig {
             this.exhaustionCostPerBlock = DEFAULT_EXHAUSTION_COST_PER_BLOCK;
         }
         if (this.defaultActivationMode == null) {
-            this.defaultActivationMode = ActivationMode.WHILE_SNEAKING;
+            this.defaultActivationMode = EnumActivationMode.WHILE_SNEAKING;
             corrections.add("defaultActivationMode reset to while_sneaking");
         }
         if (this.adjacencyMode == null) {
-            this.adjacencyMode = AdjacencyMode.FACES_EDGES_CORNERS;
+            this.adjacencyMode = EnumAdjacencyMode.FACES_EDGES_CORNERS;
             corrections.add("adjacencyMode reset to faces_edges_corners");
         }
         if (this.allowedTags == null) {
@@ -146,17 +146,17 @@ public final class VeinMinerConfig {
                 parseTags(this.deniedTags));
     }
 
-    public BlockCategory category(final BlockState state) {
+    public EnumBlockCategory category(final BlockState state) {
         if (state.is(ORE_CATEGORY_TAG)) {
-            return BlockCategory.ORE;
+            return EnumBlockCategory.ORE;
         }
         if (state.is(TREE_CATEGORY_TAG)) {
-            return BlockCategory.TREE;
+            return EnumBlockCategory.TREE;
         }
-        return BlockCategory.OTHER;
+        return EnumBlockCategory.OTHER;
     }
 
-    public int maxBlocks(final BlockCategory category) {
+    public int maxBlocks(final EnumBlockCategory category) {
         return switch (category) {
             case ORE -> this.maxOreBlocks;
             case TREE -> this.maxTreeBlocks;
@@ -169,7 +169,7 @@ public final class VeinMinerConfig {
         return identifier == null ? null : TagKey.create(Registries.BLOCK, identifier);
     }
 
-    public enum BlockCategory {
+    public enum EnumBlockCategory {
         ORE,
         TREE,
         OTHER

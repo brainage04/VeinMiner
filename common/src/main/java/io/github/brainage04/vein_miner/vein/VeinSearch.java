@@ -1,6 +1,6 @@
 package io.github.brainage04.vein_miner.vein;
 
-import io.github.brainage04.vein_miner.config.AdjacencyMode;
+import io.github.brainage04.vein_miner.config.EnumAdjacencyMode;
 import io.github.brainage04.vein_miner.config.VeinMinerConfig;
 import it.unimi.dsi.fastutil.longs.Long2BooleanOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
@@ -17,7 +17,7 @@ public final class VeinSearch {
 
     /** Whether the chunk at the given chunk coordinates is loaded as a full chunk right now. */
     @FunctionalInterface
-    public interface LoadedChunks {
+    public interface ILoadedChunks {
         boolean isLoaded(int chunkX, int chunkZ);
     }
 
@@ -30,8 +30,8 @@ public final class VeinSearch {
     public static LongArrayList connectedBlocks(
             final BlockPos origin,
             final int maxBlocks,
-            final AdjacencyMode adjacency,
-            final LoadedChunks chunks,
+            final EnumAdjacencyMode adjacency,
+            final ILoadedChunks chunks,
             final Predicate<BlockPos> accepts) {
         if (maxBlocks <= 1) {
             return new LongArrayList();
@@ -89,7 +89,7 @@ public final class VeinSearch {
      * fixed reach and are not covered.
      */
     private static boolean isAreaLoaded(
-            final LoadedChunks chunks, final BlockPos pos, final Long2BooleanOpenHashMap cache) {
+            final ILoadedChunks chunks, final BlockPos pos, final Long2BooleanOpenHashMap cache) {
         final int chunkX = SectionPos.blockToSectionCoord(pos.getX());
         final int chunkZ = SectionPos.blockToSectionCoord(pos.getZ());
         final long key = ChunkPos.pack(chunkX, chunkZ);

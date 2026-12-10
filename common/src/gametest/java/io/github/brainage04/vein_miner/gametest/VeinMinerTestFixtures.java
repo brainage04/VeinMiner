@@ -1,8 +1,8 @@
 package io.github.brainage04.vein_miner.gametest;
 
 import com.google.gson.Gson;
-import io.github.brainage04.vein_miner.config.ActivationMode;
-import io.github.brainage04.vein_miner.config.AdjacencyMode;
+import io.github.brainage04.vein_miner.config.EnumActivationMode;
+import io.github.brainage04.vein_miner.config.EnumAdjacencyMode;
 import io.github.brainage04.vein_miner.config.VeinMinerConfig;
 import io.github.brainage04.vein_miner.player.VeinMinerPlayerSettings;
 import java.lang.reflect.Field;
@@ -49,14 +49,14 @@ public final class VeinMinerTestFixtures {
         player.setShiftKeyDown(false);
         player.setItemInHand(InteractionHand.MAIN_HAND, tool);
         VeinMinerPlayerSettings.setEnabled(player, true);
-        VeinMinerPlayerSettings.setActivationMode(player, ActivationMode.ALWAYS);
+        VeinMinerPlayerSettings.setActivationMode(player, EnumActivationMode.ALWAYS);
         VeinMinerPlayerSettings.setPersonalWhitelistEnabled(player, false);
     }
 
     /** Puts the player's settings back to the defaults the other tests expect. */
     public static void resetPlayer(final ServerPlayer player) {
         VeinMinerPlayerSettings.setEnabled(player, true);
-        VeinMinerPlayerSettings.setActivationMode(player, ActivationMode.WHILE_SNEAKING);
+        VeinMinerPlayerSettings.setActivationMode(player, EnumActivationMode.WHILE_SNEAKING);
         VeinMinerPlayerSettings.clearPersonalWhitelist(player);
         VeinMinerPlayerSettings.setPersonalWhitelistEnabled(player, false);
     }
@@ -67,7 +67,7 @@ public final class VeinMinerTestFixtures {
     public static void configureOreMining(final VeinMinerConfig config, final int limit) {
         config.enableVeinMining = true;
         config.maxOreBlocks = limit;
-        config.adjacencyMode = AdjacencyMode.FACES_EDGES_CORNERS;
+        config.adjacencyMode = EnumAdjacencyMode.FACES_EDGES_CORNERS;
         config.betterOreVeinMining = true;
         config.stopBeforeBreakingTool = true;
         config.minimumRemainingDurability = VeinMinerConfig.DEFAULT_MINIMUM_REMAINING_DURABILITY;
@@ -136,7 +136,7 @@ public final class VeinMinerTestFixtures {
     }
 
     /** Stands in for another mod's break listener; positions are absolute. */
-    public interface BreakInterference {
+    public interface IBreakInterference {
         /** Refuses the break at {@code pos}. */
         void refuseAt(BlockPos pos);
 

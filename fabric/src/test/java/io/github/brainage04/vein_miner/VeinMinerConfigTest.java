@@ -4,8 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.brainage04.vein_miner.config.ActivationMode;
-import io.github.brainage04.vein_miner.config.AdjacencyMode;
+import io.github.brainage04.vein_miner.config.EnumActivationMode;
+import io.github.brainage04.vein_miner.config.EnumAdjacencyMode;
 import io.github.brainage04.vein_miner.config.VeinMinerConfig;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -39,8 +39,8 @@ class VeinMinerConfigTest {
         assertEquals(1, config.durabilityCostPerBlock);
         assertEquals(1, config.minimumRemainingDurability);
         assertEquals(0.005F, config.exhaustionCostPerBlock);
-        assertEquals(ActivationMode.WHILE_SNEAKING, config.defaultActivationMode);
-        assertEquals(AdjacencyMode.FACES_EDGES_CORNERS, config.adjacencyMode);
+        assertEquals(EnumActivationMode.WHILE_SNEAKING, config.defaultActivationMode);
+        assertEquals(EnumAdjacencyMode.FACES_EDGES_CORNERS, config.adjacencyMode);
         assertEquals(
                 List.of("vein_miner:ores", "vein_miner:trees"),
                 config.allowedTags.stream().toList());
@@ -49,10 +49,10 @@ class VeinMinerConfigTest {
 
     @Test
     void adjacencyModesHaveDistinctNeighborhoods() {
-        assertTrue(AdjacencyMode.FACES.includes(1, 0, 0));
-        assertFalse(AdjacencyMode.FACES.includes(1, 1, 0));
-        assertTrue(AdjacencyMode.FACES_EDGES.includes(1, 1, 0));
-        assertFalse(AdjacencyMode.FACES_EDGES.includes(1, 1, 1));
-        assertTrue(AdjacencyMode.FACES_EDGES_CORNERS.includes(1, 1, 1));
+        assertTrue(EnumAdjacencyMode.FACES.includes(1, 0, 0));
+        assertFalse(EnumAdjacencyMode.FACES.includes(1, 1, 0));
+        assertTrue(EnumAdjacencyMode.FACES_EDGES.includes(1, 1, 0));
+        assertFalse(EnumAdjacencyMode.FACES_EDGES.includes(1, 1, 1));
+        assertTrue(EnumAdjacencyMode.FACES_EDGES_CORNERS.includes(1, 1, 1));
     }
 }

@@ -3,7 +3,7 @@ package io.github.brainage04.vein_miner.config;
 import com.google.gson.annotations.SerializedName;
 import net.minecraft.server.level.ServerPlayer;
 
-public enum ActivationMode {
+public enum EnumActivationMode {
     @SerializedName("while_sneaking")
     WHILE_SNEAKING("while_sneaking") {
         @Override
@@ -35,7 +35,7 @@ public enum ActivationMode {
 
     private final String serializedName;
 
-    ActivationMode(final String serializedName) {
+    EnumActivationMode(final String serializedName) {
         this.serializedName = serializedName;
     }
 

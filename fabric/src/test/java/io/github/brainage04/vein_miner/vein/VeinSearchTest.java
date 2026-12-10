@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.brainage04.vein_miner.config.AdjacencyMode;
+import io.github.brainage04.vein_miner.config.EnumAdjacencyMode;
 import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
@@ -23,12 +23,12 @@ class VeinSearchTest {
     /** Accepted blocks lie at most this many blocks from the origin on each axis. */
     private static final int REACH = 5;
 
-    private static final VeinSearch.LoadedChunks ALL_LOADED = (chunkX, chunkZ) -> true;
+    private static final VeinSearch.ILoadedChunks ALL_LOADED = (chunkX, chunkZ) -> true;
 
     @Property
     void neverReturnsMoreThanTheCapAllows(
             @ForAll @IntRange(min = -2, max = 200) final int maxBlocks,
-            @ForAll final AdjacencyMode adjacency,
+            @ForAll final EnumAdjacencyMode adjacency,
             @ForAll final long seed,
             @ForAll @IntRange(min = 0, max = 100) final int density) {
         final BlockPos origin = new BlockPos(0, 64, 0);
@@ -41,7 +41,7 @@ class VeinSearchTest {
     @Property
     void anOpenFieldFillsTheCapExactly(
             @ForAll @IntRange(min = 1, max = 600) final int maxBlocks,
-            @ForAll final AdjacencyMode adjacency) {
+            @ForAll final EnumAdjacencyMode adjacency) {
         final LongArrayList vein =
                 VeinSearch.connectedBlocks(
                         new BlockPos(3, 70, -9), maxBlocks, adjacency, ALL_LOADED, pos -> true);
@@ -52,13 +52,13 @@ class VeinSearchTest {
     void neverOffersABlockOutsideALoadedArea(
             @ForAll @IntRange(min = -40, max = 40) final int originX,
             @ForAll @IntRange(min = -40, max = 40) final int originZ,
-            @ForAll final AdjacencyMode adjacency,
+            @ForAll final EnumAdjacencyMode adjacency,
             @ForAll final long seed,
             @ForAll @IntRange(min = 30, max = 100) final int density,
             @ForAll final long chunkSeed,
             @ForAll @IntRange(min = 50, max = 100) final int loadedShare) {
         final BlockPos origin = new BlockPos(originX, 64, originZ);
-        final VeinSearch.LoadedChunks chunks = loadedChunks(chunkSeed, loadedShare);
+        final VeinSearch.ILoadedChunks chunks = loadedChunks(chunkSeed, loadedShare);
         final Predicate<BlockPos> accepts = accepted(origin, seed, density);
         final List<BlockPos> offered = new ArrayList<>();
         final LongArrayList vein =
@@ -82,7 +82,7 @@ class VeinSearchTest {
 
     @Property
     void offersEachBlockOnceAndNeverTheOrigin(
-            @ForAll final AdjacencyMode adjacency,
+            @ForAll final EnumAdjacencyMode adjacency,
             @ForAll final long seed,
             @ForAll @IntRange(min = 0, max = 100) final int density,
             @ForAll @IntRange(min = 2, max = 400) final int maxBlocks) {
@@ -106,7 +106,7 @@ class VeinSearchTest {
 
     @Property
     void eachBlockTouchesTheOriginOrAnEarlierBlock(
-            @ForAll final AdjacencyMode adjacency,
+            @ForAll final EnumAdjacencyMode adjacency,
             @ForAll final long seed,
             @ForAll @IntRange(min = 20, max = 100) final int density,
             @ForAll @IntRange(min = 2, max = 400) final int maxBlocks) {
@@ -129,13 +129,13 @@ class VeinSearchTest {
     void withRoomToSpareTheVeinIsTheWholeConnectedRegion(
             @ForAll @IntRange(min = -40, max = 40) final int originX,
             @ForAll @IntRange(min = -40, max = 40) final int originZ,
-            @ForAll final AdjacencyMode adjacency,
+            @ForAll final EnumAdjacencyMode adjacency,
             @ForAll final long seed,
             @ForAll @IntRange(min = 0, max = 100) final int density,
             @ForAll final long chunkSeed,
             @ForAll @IntRange(min = 50, max = 100) final int loadedShare) {
         final BlockPos origin = new BlockPos(originX, -20, originZ);
-        final VeinSearch.LoadedChunks chunks = loadedChunks(chunkSeed, loadedShare);
+        final VeinSearch.ILoadedChunks chunks = loadedChunks(chunkSeed, loadedShare);
         final Predicate<BlockPos> accepts = accepted(origin, seed, density);
         final LongArrayList vein =
                 VeinSearch.connectedBlocks(origin, 10_000, adjacency, chunks, accepts);
@@ -151,7 +151,7 @@ class VeinSearchTest {
         final Predicate<BlockPos> line =
                 pos -> pos.getY() == 64 && pos.getZ() == 0 && pos.getX() > 0;
         final LongArrayList vein =
-                VeinSearch.connectedBlocks(origin, 4, AdjacencyMode.FACES, ALL_LOADED, line);
+                VeinSearch.connectedBlocks(origin, 4, EnumAdjacencyMode.FACES, ALL_LOADED, line);
         assertEquals(
                 List.of(
                         new BlockPos(1, 64, 0).asLong(),
@@ -165,12 +165,12 @@ class VeinSearchTest {
         // The origin is the last block of chunk (0, 0) and the vein runs diagonally into chunk
         // (1, 1). Chunk (2, 2) is missing, so no block of chunk (1, 1) may be read.
         final BlockPos origin = new BlockPos(15, 64, 15);
-        final VeinSearch.LoadedChunks chunks = (chunkX, chunkZ) -> !(chunkX == 2 && chunkZ == 2);
+        final VeinSearch.ILoadedChunks chunks = (chunkX, chunkZ) -> !(chunkX == 2 && chunkZ == 2);
         final Predicate<BlockPos> diagonal =
                 pos -> pos.getY() == 64 && pos.getX() == pos.getZ() && pos.getX() >= 15;
         final LongArrayList vein =
                 VeinSearch.connectedBlocks(
-                        origin, 64, AdjacencyMode.FACES_EDGES_CORNERS, chunks, diagonal);
+                        origin, 64, EnumAdjacencyMode.FACES_EDGES_CORNERS, chunks, diagonal);
         assertTrue(vein.isEmpty(), "found " + vein);
     }
 
@@ -181,7 +181,7 @@ class VeinSearchTest {
                     VeinSearch.connectedBlocks(
                             BlockPos.ZERO,
                             maxBlocks,
-                            AdjacencyMode.FACES,
+                            EnumAdjacencyMode.FACES,
                             (chunkX, chunkZ) -> {
                                 throw new AssertionError("asked for a chunk");
                             },
@@ -202,11 +202,11 @@ class VeinSearchTest {
                                 < density;
     }
 
-    private static VeinSearch.LoadedChunks loadedChunks(final long seed, final int loadedShare) {
+    private static VeinSearch.ILoadedChunks loadedChunks(final long seed, final int loadedShare) {
         return (chunkX, chunkZ) -> Math.floorMod(hash(seed, chunkX, 0, chunkZ), 100) < loadedShare;
     }
 
-    private static boolean areaLoaded(final VeinSearch.LoadedChunks chunks, final BlockPos pos) {
+    private static boolean areaLoaded(final VeinSearch.ILoadedChunks chunks, final BlockPos pos) {
         final int chunkX = SectionPos.blockToSectionCoord(pos.getX());
         final int chunkZ = SectionPos.blockToSectionCoord(pos.getZ());
         for (int dx = -1; dx <= 1; dx++) {
@@ -220,7 +220,7 @@ class VeinSearchTest {
     }
 
     private static boolean adjacent(
-            final AdjacencyMode adjacency, final BlockPos from, final BlockPos to) {
+            final EnumAdjacencyMode adjacency, final BlockPos from, final BlockPos to) {
         final int dx = to.getX() - from.getX();
         final int dy = to.getY() - from.getY();
         final int dz = to.getZ() - from.getZ();
@@ -232,7 +232,7 @@ class VeinSearchTest {
     }
 
     private static Set<Long> floodFill(
-            final BlockPos origin, final AdjacencyMode adjacency, final Predicate<BlockPos> joins) {
+            final BlockPos origin, final EnumAdjacencyMode adjacency, final Predicate<BlockPos> joins) {
         final LongOpenHashSet seen = new LongOpenHashSet();
         final LongOpenHashSet region = new LongOpenHashSet();
         final LongArrayFIFOQueue queue = new LongArrayFIFOQueue();

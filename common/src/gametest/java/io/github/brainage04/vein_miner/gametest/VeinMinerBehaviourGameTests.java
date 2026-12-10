@@ -7,7 +7,7 @@ import static io.github.brainage04.vein_miner.gametest.VeinMinerTestFixtures.res
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import io.github.brainage04.brainagelib.gametest.GameTestPlayer;
 import io.github.brainage04.vein_miner.command.VeinMinerCommand;
-import io.github.brainage04.vein_miner.config.ActivationMode;
+import io.github.brainage04.vein_miner.config.EnumActivationMode;
 import io.github.brainage04.vein_miner.config.VeinMinerConfig;
 import io.github.brainage04.vein_miner.config.VeinMinerConfigManager;
 import io.github.brainage04.vein_miner.player.VeinMinerPlayerSettings;
@@ -49,7 +49,7 @@ public final class VeinMinerBehaviourGameTests {
                         !VeinMinerPlayerSettings.isEnabled(player), "The toggle must load");
                 helper.assertTrue(
                         VeinMinerPlayerSettings.activationMode(player)
-                                == ActivationMode.WHILE_NOT_SNEAKING,
+                                == EnumActivationMode.WHILE_NOT_SNEAKING,
                         "The activation mode must load");
                 helper.assertTrue(
                         VeinMinerPlayerSettings.personalWhitelist(player)
@@ -95,7 +95,7 @@ public final class VeinMinerBehaviourGameTests {
                             "The unsaved preference must still apply this session");
                     helper.assertTrue(
                             VeinMinerPlayerSettings.removePersonalBlock(player, Blocks.STONE)
-                                    == VeinMinerPlayerSettings.WhitelistRemoveResult.NOT_PRESENT,
+                                    == VeinMinerPlayerSettings.EnumWhitelistRemoveResult.NOT_PRESENT,
                             "Removing an absent block must not count as a change");
                     helper.assertTrue(
                             !VeinMinerPlayerSettings.clearPersonalWhitelist(player),
@@ -133,7 +133,7 @@ public final class VeinMinerBehaviourGameTests {
             config.deniedBlocks.clear();
             config.deniedTags.clear();
             allowBlock(config, Blocks.DIAMOND_ORE);
-            for (ActivationMode mode : ActivationMode.values()) {
+            for (EnumActivationMode mode : EnumActivationMode.values()) {
                 VeinMinerPlayerSettings.setActivationMode(player, mode);
                 for (boolean sneaking : new boolean[] {false, true}) {
                     player.setShiftKeyDown(sneaking);
@@ -147,7 +147,7 @@ public final class VeinMinerBehaviourGameTests {
                     minePair(helper, player, expected);
                 }
             }
-            VeinMinerPlayerSettings.setActivationMode(player, ActivationMode.ALWAYS);
+            VeinMinerPlayerSettings.setActivationMode(player, EnumActivationMode.ALWAYS);
             VeinMinerPlayerSettings.setEnabled(player, false);
             minePair(helper, player, false);
             VeinMinerPlayerSettings.setEnabled(player, true);
@@ -202,7 +202,7 @@ public final class VeinMinerBehaviourGameTests {
                     "Disabled preference must survive reload");
             helper.assertTrue(
                     VeinMinerPlayerSettings.activationMode(player)
-                            == ActivationMode.WHILE_NOT_SNEAKING,
+                            == EnumActivationMode.WHILE_NOT_SNEAKING,
                     "Activation mode must survive reload");
             helper.assertTrue(
                     VeinMinerPlayerSettings.allowsBlock(

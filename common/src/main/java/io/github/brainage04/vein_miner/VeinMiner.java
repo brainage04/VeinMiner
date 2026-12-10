@@ -5,7 +5,7 @@ import io.github.brainage04.brainagelib.help.ServerModHelpRegistry;
 import io.github.brainage04.vein_miner.command.VeinMinerCommand;
 import io.github.brainage04.vein_miner.config.VeinMinerConfigManager;
 import io.github.brainage04.vein_miner.leaf.LeafDecayRateHandler;
-import io.github.brainage04.vein_miner.platform.ServerPlatform;
+import io.github.brainage04.vein_miner.platform.IServerPlatform;
 import io.github.brainage04.vein_miner.player.VeinMinerPlayerSettings;
 import io.github.brainage04.vein_miner.vein.VeinMiningHandler;
 import org.slf4j.Logger;
@@ -18,7 +18,7 @@ public final class VeinMiner {
 
     private VeinMiner() {}
 
-    public static void initialize(final ServerPlatform platform) {
+    public static void initialize(final IServerPlatform platform) {
         VeinMinerConfigManager.initialize(platform.configDirectory());
         platform.registerCommands(VeinMinerCommand::initialize);
         platform.registerBlockBreak(VeinMiningHandler::beforeBlockBreak);

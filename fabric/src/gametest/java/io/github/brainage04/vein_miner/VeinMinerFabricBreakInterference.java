@@ -1,11 +1,11 @@
 package io.github.brainage04.vein_miner;
 
-import io.github.brainage04.vein_miner.gametest.VeinMinerTestFixtures.BreakInterference;
+import io.github.brainage04.vein_miner.gametest.VeinMinerTestFixtures.IBreakInterference;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.minecraft.core.BlockPos;
 
 /** Stands in for another mod listening to Fabric's {@code PlayerBlockBreakEvents.BEFORE}. */
-final class VeinMinerFabricBreakInterference implements BreakInterference {
+final class VeinMinerFabricBreakInterference implements IBreakInterference {
     static final VeinMinerFabricBreakInterference INSTANCE = new VeinMinerFabricBreakInterference();
 
     private BlockPos refusedPos;

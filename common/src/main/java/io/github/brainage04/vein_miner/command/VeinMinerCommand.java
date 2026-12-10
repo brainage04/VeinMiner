@@ -19,8 +19,8 @@ import io.github.brainage04.brainagelib.confirmation.ConfirmationWindow;
 import io.github.brainage04.brainagelib.feedback.ModFeedback;
 import io.github.brainage04.brainagelib.help.HelpPage;
 import io.github.brainage04.vein_miner.VeinMiner;
-import io.github.brainage04.vein_miner.config.ActivationMode;
-import io.github.brainage04.vein_miner.config.AdjacencyMode;
+import io.github.brainage04.vein_miner.config.EnumActivationMode;
+import io.github.brainage04.vein_miner.config.EnumAdjacencyMode;
 import io.github.brainage04.vein_miner.config.VeinMinerConfig;
 import io.github.brainage04.vein_miner.config.VeinMinerConfigManager;
 import io.github.brainage04.vein_miner.player.VeinMinerPlayerSettings;
@@ -114,28 +114,28 @@ public final class VeinMinerCommand {
                                         context ->
                                                 setPersonalMode(
                                                         context.getSource(),
-                                                        ActivationMode.WHILE_SNEAKING)))
+                                                        EnumActivationMode.WHILE_SNEAKING)))
                 .then(
                         literal("while_not_sneaking")
                                 .executes(
                                         context ->
                                                 setPersonalMode(
                                                         context.getSource(),
-                                                        ActivationMode.WHILE_NOT_SNEAKING)))
+                                                        EnumActivationMode.WHILE_NOT_SNEAKING)))
                 .then(
                         literal("always")
                                 .executes(
                                         context ->
                                                 setPersonalMode(
                                                         context.getSource(),
-                                                        ActivationMode.ALWAYS)))
+                                                        EnumActivationMode.ALWAYS)))
                 .then(
                         literal("never")
                                 .executes(
                                         context ->
                                                 setPersonalMode(
                                                         context.getSource(),
-                                                        ActivationMode.NEVER)));
+                                                        EnumActivationMode.NEVER)));
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> personalWhitelistCommands(
@@ -181,7 +181,7 @@ public final class VeinMinerCommand {
                                                         context ->
                                                                 setDefaultMode(
                                                                         context.getSource(),
-                                                                        ActivationMode
+                                                                        EnumActivationMode
                                                                                 .WHILE_SNEAKING)))
                                 .then(
                                         literal("while_not_sneaking")
@@ -189,7 +189,7 @@ public final class VeinMinerCommand {
                                                         context ->
                                                                 setDefaultMode(
                                                                         context.getSource(),
-                                                                        ActivationMode
+                                                                        EnumActivationMode
                                                                                 .WHILE_NOT_SNEAKING)))
                                 .then(
                                         literal("always")
@@ -197,14 +197,14 @@ public final class VeinMinerCommand {
                                                         context ->
                                                                 setDefaultMode(
                                                                         context.getSource(),
-                                                                        ActivationMode.ALWAYS)))
+                                                                        EnumActivationMode.ALWAYS)))
                                 .then(
                                         literal("never")
                                                 .executes(
                                                         context ->
                                                                 setDefaultMode(
                                                                         context.getSource(),
-                                                                        ActivationMode.NEVER))))
+                                                                        EnumActivationMode.NEVER))))
                 .then(
                         literal("adjacency")
                                 .then(
@@ -213,27 +213,27 @@ public final class VeinMinerCommand {
                                                         context ->
                                                                 setAdjacency(
                                                                         context.getSource(),
-                                                                        AdjacencyMode.FACES)))
+                                                                        EnumAdjacencyMode.FACES)))
                                 .then(
                                         literal("faces_edges")
                                                 .executes(
                                                         context ->
                                                                 setAdjacency(
                                                                         context.getSource(),
-                                                                        AdjacencyMode.FACES_EDGES)))
+                                                                        EnumAdjacencyMode.FACES_EDGES)))
                                 .then(
                                         literal("faces_edges_corners")
                                                 .executes(
                                                         context ->
                                                                 setAdjacency(
                                                                         context.getSource(),
-                                                                        AdjacencyMode
+                                                                        EnumAdjacencyMode
                                                                                 .FACES_EDGES_CORNERS))))
                 .then(
                         literal("limit")
-                                .then(limitCommand("ore", VeinMinerConfig.BlockCategory.ORE))
-                                .then(limitCommand("tree", VeinMinerConfig.BlockCategory.TREE))
-                                .then(limitCommand("other", VeinMinerConfig.BlockCategory.OTHER)))
+                                .then(limitCommand("ore", VeinMinerConfig.EnumBlockCategory.ORE))
+                                .then(limitCommand("tree", VeinMinerConfig.EnumBlockCategory.TREE))
+                                .then(limitCommand("other", VeinMinerConfig.EnumBlockCategory.OTHER)))
                 .then(
                         literal("durability")
                                 .then(
@@ -382,7 +382,7 @@ public final class VeinMinerCommand {
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> limitCommand(
-            final String name, final VeinMinerConfig.BlockCategory category) {
+            final String name, final VeinMinerConfig.EnumBlockCategory category) {
         return literal(name)
                 .then(
                         argument(
@@ -453,10 +453,10 @@ public final class VeinMinerCommand {
             final Entry<T> entry,
             final SuggestionProvider<CommandSourceStack> addSuggestions,
             final SuggestionProvider<CommandSourceStack> removeSuggestions,
-            final SourceAction<T> add,
-            final SourceAction<T> remove,
+            final ISourceAction<T> add,
+            final ISourceAction<T> remove,
             final Command<CommandSourceStack> clear,
-            final SourceAction<Integer> list) {
+            final ISourceAction<Integer> list) {
         node.then(literal("add").then(entry.argument(addSuggestions, add)))
                 .then(literal("remove").then(entry.argument(removeSuggestions, remove)));
         if (clear != null) {
@@ -476,20 +476,20 @@ public final class VeinMinerCommand {
     }
 
     @FunctionalInterface
-    private interface SourceAction<T> {
+    private interface ISourceAction<T> {
         int run(CommandSourceStack source, T value) throws CommandSyntaxException;
     }
 
     @FunctionalInterface
-    private interface ArgumentReader<T> {
+    private interface IArgumentReader<T> {
         T read(CommandContext<CommandSourceStack> context, String name);
     }
 
     /** What a block list holds: the argument's name, its type and how to read the entry. */
-    private record Entry<T>(String name, Supplier<ArgumentType<?>> type, ArgumentReader<T> reader) {
+    private record Entry<T>(String name, Supplier<ArgumentType<?>> type, IArgumentReader<T> reader) {
         private RequiredArgumentBuilder<CommandSourceStack, ?> argument(
                 final SuggestionProvider<CommandSourceStack> suggestions,
-                final SourceAction<T> action) {
+                final ISourceAction<T> action) {
             return Commands.argument(this.name, this.type.get())
                     .suggests(suggestions)
                     .executes(
@@ -600,7 +600,7 @@ public final class VeinMinerCommand {
         return FEEDBACK.success(source, "Your Vein Miner toggle is now %s.", false, onOff(enabled));
     }
 
-    private static int setPersonalMode(final CommandSourceStack source, final ActivationMode mode)
+    private static int setPersonalMode(final CommandSourceStack source, final EnumActivationMode mode)
             throws CommandSyntaxException {
         final ServerPlayer player = source.getPlayerOrException();
         final boolean saved = VeinMinerPlayerSettings.setActivationMode(player, mode);
@@ -716,14 +716,14 @@ public final class VeinMinerCommand {
                 "Server-wide Vein Miner is now " + onOff(enabled) + ".");
     }
 
-    private static int setDefaultMode(final CommandSourceStack source, final ActivationMode mode) {
+    private static int setDefaultMode(final CommandSourceStack source, final EnumActivationMode mode) {
         return updateConfig(
                 source,
                 config -> config.defaultActivationMode = mode,
                 "Default player activation mode set to " + mode.serializedName() + ".");
     }
 
-    private static int setAdjacency(final CommandSourceStack source, final AdjacencyMode mode) {
+    private static int setAdjacency(final CommandSourceStack source, final EnumAdjacencyMode mode) {
         return updateConfig(
                 source,
                 config -> config.adjacencyMode = mode,
@@ -732,7 +732,7 @@ public final class VeinMinerCommand {
 
     private static int setLimit(
             final CommandSourceStack source,
-            final VeinMinerConfig.BlockCategory category,
+            final VeinMinerConfig.EnumBlockCategory category,
             final int blocks) {
         return updateConfig(
                 source,

@@ -12,12 +12,12 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
-public interface ServerPlatform {
+public interface IServerPlatform {
     Path configDirectory();
 
-    void registerCommands(CommandRegistrar registrar);
+    void registerCommands(ICommandRegistrar registrar);
 
-    void registerBlockBreak(BlockBreakCallback callback);
+    void registerBlockBreak(IBlockBreakCallback callback);
 
     void registerServerTick(Consumer<MinecraftServer> callback);
 
@@ -26,13 +26,13 @@ public interface ServerPlatform {
     void registerServerStopping(Consumer<MinecraftServer> callback);
 
     @FunctionalInterface
-    interface CommandRegistrar {
+    interface ICommandRegistrar {
         void register(
                 CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext context);
     }
 
     @FunctionalInterface
-    interface BlockBreakCallback {
+    interface IBlockBreakCallback {
         boolean beforeBreak(
                 Level level,
                 Player player,

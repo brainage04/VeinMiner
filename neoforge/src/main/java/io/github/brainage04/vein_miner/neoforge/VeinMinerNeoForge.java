@@ -1,7 +1,7 @@
 package io.github.brainage04.vein_miner.neoforge;
 
 import io.github.brainage04.vein_miner.VeinMiner;
-import io.github.brainage04.vein_miner.platform.ServerPlatform;
+import io.github.brainage04.vein_miner.platform.IServerPlatform;
 import java.nio.file.Path;
 import java.util.function.Consumer;
 import net.minecraft.server.MinecraftServer;
@@ -16,7 +16,7 @@ import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 @Mod(VeinMiner.MOD_ID)
-public final class VeinMinerNeoForge implements ServerPlatform {
+public final class VeinMinerNeoForge implements IServerPlatform {
     public VeinMinerNeoForge() {
         VeinMiner.initialize(this);
     }
@@ -27,14 +27,14 @@ public final class VeinMinerNeoForge implements ServerPlatform {
     }
 
     @Override
-    public void registerCommands(final CommandRegistrar registrar) {
+    public void registerCommands(final ICommandRegistrar registrar) {
         NeoForge.EVENT_BUS.addListener(
                 (RegisterCommandsEvent event) ->
                         registrar.register(event.getDispatcher(), event.getBuildContext()));
     }
 
     @Override
-    public void registerBlockBreak(final BlockBreakCallback callback) {
+    public void registerBlockBreak(final IBlockBreakCallback callback) {
         // Opt in to cancelled events: the game sends one pre-cancelled when it would refuse the
         // break, and another mod may un-cancel it (neoforge-26.3.0.99 CommonHooks.java:606-632).
         NeoForge.EVENT_BUS.addListener(

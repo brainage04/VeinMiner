@@ -1,6 +1,6 @@
 package io.github.brainage04.vein_miner;
 
-import io.github.brainage04.vein_miner.gametest.VeinMinerTestFixtures.BreakInterference;
+import io.github.brainage04.vein_miner.gametest.VeinMinerTestFixtures.IBreakInterference;
 import net.minecraft.core.BlockPos;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -13,8 +13,8 @@ import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
 @EventBusSubscriber(modid = VeinMiner.MOD_ID)
 public final class VeinMinerBreakInterference {
     /// The shared GameTests' interference: another mod listening at the highest priority.
-    static final BreakInterference AT_HIGHEST_PRIORITY =
-            new BreakInterference() {
+    static final IBreakInterference AT_HIGHEST_PRIORITY =
+            new IBreakInterference() {
                 @Override
                 public void refuseAt(final BlockPos pos) {
                     VeinMinerBreakInterference.refuseAt(EventPriority.HIGHEST, pos);

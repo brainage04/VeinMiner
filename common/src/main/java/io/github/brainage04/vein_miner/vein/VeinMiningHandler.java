@@ -1,7 +1,7 @@
 package io.github.brainage04.vein_miner.vein;
 
 import io.github.brainage04.vein_miner.config.VeinMinerConfig;
-import io.github.brainage04.vein_miner.config.VeinMinerConfig.BlockCategory;
+import io.github.brainage04.vein_miner.config.VeinMinerConfig.EnumBlockCategory;
 import io.github.brainage04.vein_miner.config.VeinMinerConfigManager;
 import io.github.brainage04.vein_miner.player.VeinMinerPlayerSettings;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
@@ -88,7 +88,7 @@ public final class VeinMiningHandler {
     private static void mineConnectedBlocks(final PendingVein pending) {
         final VeinMinerConfig config = VeinMinerConfigManager.getConfig();
         final VeinMinerConfig.Selection selection = config.selection();
-        final BlockCategory category = config.category(pending.originState);
+        final EnumBlockCategory category = config.category(pending.originState);
         final int maxBlocks = config.maxBlocks(category);
         if (maxBlocks <= 1) {
             return;
@@ -168,7 +168,7 @@ public final class VeinMiningHandler {
     private static boolean isEquivalentTarget(
             final BlockState origin,
             final BlockState candidate,
-            final BlockCategory category,
+            final EnumBlockCategory category,
             final VeinMinerConfig config) {
         if (config.category(candidate) != category) {
             return false;

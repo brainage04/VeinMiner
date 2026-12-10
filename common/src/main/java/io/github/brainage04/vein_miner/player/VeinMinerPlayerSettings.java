@@ -2,7 +2,7 @@ package io.github.brainage04.vein_miner.player;
 
 import io.github.brainage04.brainagelib.storage.WorldPlayerStore;
 import io.github.brainage04.vein_miner.VeinMiner;
-import io.github.brainage04.vein_miner.config.ActivationMode;
+import io.github.brainage04.vein_miner.config.EnumActivationMode;
 import io.github.brainage04.vein_miner.config.VeinMinerConfigManager;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -40,8 +40,8 @@ public final class VeinMinerPlayerSettings {
         return preference(player).enabled;
     }
 
-    public static synchronized ActivationMode activationMode(final ServerPlayer player) {
-        final ActivationMode mode = preference(player).activationMode;
+    public static synchronized EnumActivationMode activationMode(final ServerPlayer player) {
+        final EnumActivationMode mode = preference(player).activationMode;
         return mode == null ? VeinMinerConfigManager.getConfig().defaultActivationMode : mode;
     }
 
@@ -71,7 +71,7 @@ public final class VeinMinerPlayerSettings {
     }
 
     public static synchronized boolean setActivationMode(
-            final ServerPlayer player, final ActivationMode mode) {
+            final ServerPlayer player, final EnumActivationMode mode) {
         mutablePreference(player).activationMode = mode;
         return save();
     }
@@ -82,36 +82,36 @@ public final class VeinMinerPlayerSettings {
         return save();
     }
 
-    public static synchronized WhitelistAddResult addPersonalBlock(
+    public static synchronized EnumWhitelistAddResult addPersonalBlock(
             final ServerPlayer player, final Block block) {
         final PlayerPreference preference = mutablePreference(player);
         final Identifier blockId = BuiltInRegistries.BLOCK.getKey(block);
         if (blockId == BuiltInRegistries.BLOCK.getDefaultKey()
                 || !VeinMinerConfigManager.getConfig()
                         .isBlockWhitelisted(block.defaultBlockState())) {
-            return WhitelistAddResult.NOT_GLOBALLY_ALLOWED;
+            return EnumWhitelistAddResult.NOT_GLOBALLY_ALLOWED;
         }
         if (preference.personalWhitelist.contains(blockId.toString())) {
-            return WhitelistAddResult.ALREADY_PRESENT;
+            return EnumWhitelistAddResult.ALREADY_PRESENT;
         }
         if (preference.personalWhitelist.size() >= MAX_PERSONAL_WHITELIST_SIZE) {
-            return WhitelistAddResult.LIMIT_REACHED;
+            return EnumWhitelistAddResult.LIMIT_REACHED;
         }
         preference.personalWhitelist.add(blockId.toString());
         preference.personalWhitelistEnabled = true;
-        return save() ? WhitelistAddResult.ADDED : WhitelistAddResult.ADDED_NOT_SAVED;
+        return save() ? EnumWhitelistAddResult.ADDED : EnumWhitelistAddResult.ADDED_NOT_SAVED;
     }
 
-    public static synchronized WhitelistRemoveResult removePersonalBlock(
+    public static synchronized EnumWhitelistRemoveResult removePersonalBlock(
             final ServerPlayer player, final Block block) {
         final Identifier blockId = BuiltInRegistries.BLOCK.getKey(block);
         final boolean removed =
                 blockId != BuiltInRegistries.BLOCK.getDefaultKey()
                         && mutablePreference(player).personalWhitelist.remove(blockId.toString());
         if (!removed) {
-            return WhitelistRemoveResult.NOT_PRESENT;
+            return EnumWhitelistRemoveResult.NOT_PRESENT;
         }
-        return save() ? WhitelistRemoveResult.REMOVED : WhitelistRemoveResult.REMOVED_NOT_SAVED;
+        return save() ? EnumWhitelistRemoveResult.REMOVED : EnumWhitelistRemoveResult.REMOVED_NOT_SAVED;
     }
 
     public static synchronized boolean clearPersonalWhitelist(final ServerPlayer player) {
@@ -139,7 +139,7 @@ public final class VeinMinerPlayerSettings {
         return STORE.save().saved();
     }
 
-    public enum WhitelistAddResult {
+    public enum EnumWhitelistAddResult {
         ADDED,
         ADDED_NOT_SAVED,
         ALREADY_PRESENT,
@@ -147,7 +147,7 @@ public final class VeinMinerPlayerSettings {
         LIMIT_REACHED
     }
 
-    public enum WhitelistRemoveResult {
+    public enum EnumWhitelistRemoveResult {
         REMOVED,
         REMOVED_NOT_SAVED,
         NOT_PRESENT
@@ -155,7 +155,7 @@ public final class VeinMinerPlayerSettings {
 
     private static final class PlayerPreference {
         private boolean enabled = true;
-        private ActivationMode activationMode;
+        private EnumActivationMode activationMode;
         private boolean personalWhitelistEnabled;
         private LinkedHashSet<String> personalWhitelist = new LinkedHashSet<>();
 
