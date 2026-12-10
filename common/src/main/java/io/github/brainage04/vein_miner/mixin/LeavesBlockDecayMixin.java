@@ -15,21 +15,21 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class LeavesBlockDecayMixin {
     @Inject(method = "tick", at = @At("TAIL"))
     private void veinMiner$queueAcceleratedDecay(
-            BlockState state,
-            ServerLevel level,
-            BlockPos pos,
-            RandomSource random,
-            CallbackInfo ci) {
+            final BlockState state,
+            final ServerLevel level,
+            final BlockPos pos,
+            final RandomSource random,
+            final CallbackInfo ci) {
         LeafDecayRateHandler.queueIfDecaying(level, pos, level.getBlockState(pos));
     }
 
     @Inject(method = "randomTick", at = @At("HEAD"), cancellable = true)
     private void veinMiner$cancelVanillaDecay(
-            BlockState state,
-            ServerLevel level,
-            BlockPos pos,
-            RandomSource random,
-            CallbackInfo ci) {
+            final BlockState state,
+            final ServerLevel level,
+            final BlockPos pos,
+            final RandomSource random,
+            final CallbackInfo ci) {
         if (!LeafDecayRateHandler.shouldCancelVanillaDecay(state)) {
             return;
         }

@@ -28,27 +28,27 @@ public final class VeinSearch {
      * most once, and only when the chunk holding it and the eight chunks around it are loaded.
      */
     public static LongArrayList connectedBlocks(
-            BlockPos origin,
-            int maxBlocks,
-            AdjacencyMode adjacency,
-            LoadedChunks chunks,
-            Predicate<BlockPos> accepts) {
+            final BlockPos origin,
+            final int maxBlocks,
+            final AdjacencyMode adjacency,
+            final LoadedChunks chunks,
+            final Predicate<BlockPos> accepts) {
         if (maxBlocks <= 1) {
             return new LongArrayList();
         }
 
-        LongArrayFIFOQueue queue = new LongArrayFIFOQueue();
-        LongOpenHashSet visited =
+        final LongArrayFIFOQueue queue = new LongArrayFIFOQueue();
+        final LongOpenHashSet visited =
                 new LongOpenHashSet(
                         Math.min(maxBlocks * 2, VeinMinerConfig.MAX_BLOCKS_PER_VEIN * 2));
-        LongArrayList connected = new LongArrayList(Math.min(maxBlocks - 1, 128));
-        Long2BooleanOpenHashMap loadedAreas = new Long2BooleanOpenHashMap();
-        long start = origin.asLong();
+        final LongArrayList connected = new LongArrayList(Math.min(maxBlocks - 1, 128));
+        final Long2BooleanOpenHashMap loadedAreas = new Long2BooleanOpenHashMap();
+        final long start = origin.asLong();
         queue.enqueue(start);
         visited.add(start);
 
         while (!queue.isEmpty() && connected.size() + 1 < maxBlocks) {
-            BlockPos current = BlockPos.of(queue.dequeueLong());
+            final BlockPos current = BlockPos.of(queue.dequeueLong());
             for (int dx = -1; dx <= 1 && connected.size() + 1 < maxBlocks; dx++) {
                 for (int dy = -1; dy <= 1 && connected.size() + 1 < maxBlocks; dy++) {
                     for (int dz = -1; dz <= 1 && connected.size() + 1 < maxBlocks; dz++) {
@@ -56,7 +56,7 @@ public final class VeinSearch {
                             continue;
                         }
 
-                        long neighbor =
+                        final long neighbor =
                                 BlockPos.asLong(
                                         current.getX() + dx,
                                         current.getY() + dy,
@@ -65,7 +65,7 @@ public final class VeinSearch {
                             continue;
                         }
 
-                        BlockPos neighborPos = BlockPos.of(neighbor);
+                        final BlockPos neighborPos = BlockPos.of(neighbor);
                         if (!isAreaLoaded(chunks, neighborPos, loadedAreas)
                                 || !accepts.test(neighborPos)) {
                             continue;
@@ -89,10 +89,10 @@ public final class VeinSearch {
      * fixed reach and are not covered.
      */
     private static boolean isAreaLoaded(
-            LoadedChunks chunks, BlockPos pos, Long2BooleanOpenHashMap cache) {
-        int chunkX = SectionPos.blockToSectionCoord(pos.getX());
-        int chunkZ = SectionPos.blockToSectionCoord(pos.getZ());
-        long key = ChunkPos.pack(chunkX, chunkZ);
+            final LoadedChunks chunks, final BlockPos pos, final Long2BooleanOpenHashMap cache) {
+        final int chunkX = SectionPos.blockToSectionCoord(pos.getX());
+        final int chunkZ = SectionPos.blockToSectionCoord(pos.getZ());
+        final long key = ChunkPos.pack(chunkX, chunkZ);
         if (cache.containsKey(key)) {
             return cache.get(key);
         }

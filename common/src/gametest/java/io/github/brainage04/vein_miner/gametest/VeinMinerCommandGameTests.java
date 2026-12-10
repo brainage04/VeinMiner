@@ -16,13 +16,14 @@ public final class VeinMinerCommandGameTests {
 
     private VeinMinerCommandGameTests() {}
 
-    public static void selectionTagCommandsAcceptNamespacedIds(GameTestHelper helper) {
-        MinecraftServer server = helper.getLevel().getServer();
-        CommandDispatcher<CommandSourceStack> dispatcher = server.getCommands().getDispatcher();
-        CommandSourceStack source = server.createCommandSourceStack().withSuppressedOutput();
-        VeinMinerConfig config = VeinMinerConfigManager.getConfig();
-        LinkedHashSet<String> allowed = new LinkedHashSet<>(config.allowedTags);
-        LinkedHashSet<String> denied = new LinkedHashSet<>(config.deniedTags);
+    public static void selectionTagCommandsAcceptNamespacedIds(final GameTestHelper helper) {
+        final MinecraftServer server = helper.getLevel().getServer();
+        final CommandDispatcher<CommandSourceStack> dispatcher =
+                server.getCommands().getDispatcher();
+        final CommandSourceStack source = server.createCommandSourceStack().withSuppressedOutput();
+        final VeinMinerConfig config = VeinMinerConfigManager.getConfig();
+        final LinkedHashSet<String> allowed = new LinkedHashSet<>(config.allowedTags);
+        final LinkedHashSet<String> denied = new LinkedHashSet<>(config.deniedTags);
         try {
             config.allowedTags.clear();
             config.deniedTags.clear();
@@ -35,7 +36,7 @@ public final class VeinMinerCommandGameTests {
             run(dispatcher, source, TAGS + "allow list");
             run(dispatcher, source, TAGS + "deny list 1");
 
-            List<String> removable = suggestions(dispatcher, source, TAGS + "allow remove ");
+            final List<String> removable = suggestions(dispatcher, source, TAGS + "allow remove ");
             assertTrue(
                     removable.equals(List.of("c:ores", "minecraft:planks")),
                     "Expected remove to suggest the allowed tags, got " + removable);
@@ -58,10 +59,10 @@ public final class VeinMinerCommandGameTests {
     }
 
     private static void run(
-            CommandDispatcher<CommandSourceStack> dispatcher,
-            CommandSourceStack source,
-            String command) {
-        int result;
+            final CommandDispatcher<CommandSourceStack> dispatcher,
+            final CommandSourceStack source,
+            final String command) {
+        final int result;
         try {
             result = dispatcher.execute(command, source);
         } catch (CommandSyntaxException exception) {
@@ -72,9 +73,9 @@ public final class VeinMinerCommandGameTests {
     }
 
     private static List<String> suggestions(
-            CommandDispatcher<CommandSourceStack> dispatcher,
-            CommandSourceStack source,
-            String partialCommand) {
+            final CommandDispatcher<CommandSourceStack> dispatcher,
+            final CommandSourceStack source,
+            final String partialCommand) {
         return dispatcher
                 .getCompletionSuggestions(dispatcher.parse(partialCommand, source))
                 .join()
@@ -85,13 +86,13 @@ public final class VeinMinerCommandGameTests {
     }
 
     private static void assertSelection(
-            List<String> expected, LinkedHashSet<String> actual, String name) {
+            final List<String> expected, final LinkedHashSet<String> actual, final String name) {
         assertTrue(
                 List.copyOf(actual).equals(expected),
                 "Expected " + name + " tags " + expected + ", got " + actual);
     }
 
-    private static void assertTrue(boolean condition, String message) {
+    private static void assertTrue(final boolean condition, final String message) {
         if (!condition) {
             throw new AssertionError(message);
         }

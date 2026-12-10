@@ -55,8 +55,9 @@ class VeinMinerConfigManagerTest {
 
     @Test
     void malformedLegacyLimitKeepsCategoryDefaultsAndRequestsRewrite() {
-        VeinMinerConfig config = VeinMinerConfig.createDefault();
-        var document = JsonParser.parseString("{\"veinSize\":\"not-a-number\"}").getAsJsonObject();
+        final VeinMinerConfig config = VeinMinerConfig.createDefault();
+        final var document =
+                JsonParser.parseString("{\"veinSize\":\"not-a-number\"}").getAsJsonObject();
 
         assertTrue(VeinMinerConfigManager.migrateLegacyVeinSize(document, config));
         assertEquals(VeinMinerConfig.DEFAULT_MAX_ORE_BLOCKS, config.maxOreBlocks);
@@ -66,8 +67,8 @@ class VeinMinerConfigManagerTest {
 
     @Test
     void numericLegacyLimitMigratesAllCategoryLimits() {
-        VeinMinerConfig config = VeinMinerConfig.createDefault();
-        var document = JsonParser.parseString("{\"veinSize\":42}").getAsJsonObject();
+        final VeinMinerConfig config = VeinMinerConfig.createDefault();
+        final var document = JsonParser.parseString("{\"veinSize\":42}").getAsJsonObject();
 
         assertTrue(VeinMinerConfigManager.migrateLegacyVeinSize(document, config));
         assertEquals(42, config.maxOreBlocks);
@@ -79,18 +80,18 @@ class VeinMinerConfigManagerTest {
     void configWrittenByThePreviousVersionLoadsAndSavesWithALineBreak() throws IOException {
         // The previous version wrote the config with this Gson and no trailing newline; ConfigFile
         // writes the same document and ends it with a line break.
-        VeinMinerConfig written = VeinMinerConfig.createDefault();
+        final VeinMinerConfig written = VeinMinerConfig.createDefault();
         written.maxOreBlocks = 17;
-        String previous =
+        final String previous =
                 new GsonBuilder()
                         .setPrettyPrinting()
                         .disableHtmlEscaping()
                         .create()
                         .toJson(written);
-        Path path = directory.resolve("vein_miner.json");
+        final Path path = this.directory.resolve("vein_miner.json");
         Files.writeString(path, previous);
 
-        VeinMinerConfigManager.initialize(directory);
+        VeinMinerConfigManager.initialize(this.directory);
         assertEquals(17, VeinMinerConfigManager.getConfig().maxOreBlocks);
         assertTrue(VeinMinerConfigManager.saveToDisk());
         assertEquals(previous + "\n", Files.readString(path));
@@ -98,39 +99,39 @@ class VeinMinerConfigManagerTest {
 
     @Test
     void legacyVeinSizeFileIsMigratedAndRewritten() throws IOException {
-        Path path = directory.resolve("vein_miner.json");
+        final Path path = this.directory.resolve("vein_miner.json");
         Files.writeString(path, "{\"veinSize\": 12}");
 
-        VeinMinerConfigManager.initialize(directory);
+        VeinMinerConfigManager.initialize(this.directory);
         assertEquals(12, VeinMinerConfigManager.getConfig().maxOreBlocks);
-        var rewritten = JsonParser.parseString(Files.readString(path)).getAsJsonObject();
+        final var rewritten = JsonParser.parseString(Files.readString(path)).getAsJsonObject();
         assertEquals(12, rewritten.get("maxTreeBlocks").getAsInt());
     }
 
     @Test
     void legacyCustomWhitelistStaysTheCompleteSelection() throws IOException {
-        Path path = directory.resolve("vein_miner.json");
+        final Path path = this.directory.resolve("vein_miner.json");
         Files.writeString(path, "{\"veinSize\":64,\"whitelist\":[\"minecraft:diamond_ore\"]}");
 
-        VeinMinerConfigManager.initialize(directory);
-        VeinMinerConfig config = VeinMinerConfigManager.getConfig();
+        VeinMinerConfigManager.initialize(this.directory);
+        final VeinMinerConfig config = VeinMinerConfigManager.getConfig();
         assertEquals(List.of("minecraft:diamond_ore"), List.copyOf(config.whitelist));
         assertEquals(List.of(), List.copyOf(config.allowedTags));
-        var rewritten = JsonParser.parseString(Files.readString(path)).getAsJsonObject();
+        final var rewritten = JsonParser.parseString(Files.readString(path)).getAsJsonObject();
         assertEquals(0, rewritten.getAsJsonArray("allowedTags").size());
     }
 
     @Test
     void legacyDefaultWhitelistKeepsTheDefaultTags() throws IOException {
-        Path path = directory.resolve("vein_miner.json");
-        JsonObject legacy = new JsonObject();
+        final Path path = this.directory.resolve("vein_miner.json");
+        final JsonObject legacy = new JsonObject();
         legacy.addProperty("veinSize", 128);
-        JsonArray whitelist = new JsonArray();
+        final JsonArray whitelist = new JsonArray();
         LEGACY_1_0_1_DEFAULT_WHITELIST.forEach(whitelist::add);
         legacy.add("whitelist", whitelist);
         Files.writeString(path, legacy.toString());
 
-        VeinMinerConfigManager.initialize(directory);
+        VeinMinerConfigManager.initialize(this.directory);
         assertEquals(
                 List.copyOf(VeinMinerConfig.createDefault().allowedTags),
                 List.copyOf(VeinMinerConfigManager.getConfig().allowedTags));
@@ -138,10 +139,10 @@ class VeinMinerConfigManagerTest {
 
     @Test
     void legacyFileWithoutAWhitelistKeepsTheDefaultTags() throws IOException {
-        Path path = directory.resolve("vein_miner.json");
+        final Path path = this.directory.resolve("vein_miner.json");
         Files.writeString(path, "{\"veinSize\":64}");
 
-        VeinMinerConfigManager.initialize(directory);
+        VeinMinerConfigManager.initialize(this.directory);
         assertEquals(
                 List.copyOf(VeinMinerConfig.createDefault().allowedTags),
                 List.copyOf(VeinMinerConfigManager.getConfig().allowedTags));
@@ -149,10 +150,10 @@ class VeinMinerConfigManagerTest {
 
     @Test
     void currentConfigWithoutAllowedTagsIsNotTreatedAsLegacy() throws IOException {
-        Path path = directory.resolve("vein_miner.json");
+        final Path path = this.directory.resolve("vein_miner.json");
         Files.writeString(path, "{\"maxOreBlocks\":12,\"whitelist\":[\"minecraft:diamond_ore\"]}");
 
-        VeinMinerConfigManager.initialize(directory);
+        VeinMinerConfigManager.initialize(this.directory);
         assertEquals(
                 List.copyOf(VeinMinerConfig.createDefault().allowedTags),
                 List.copyOf(VeinMinerConfigManager.getConfig().allowedTags));
@@ -160,10 +161,10 @@ class VeinMinerConfigManagerTest {
 
     @Test
     void whitelistWithoutVeinSizeIsNotTreatedAsLegacy() throws IOException {
-        Path path = directory.resolve("vein_miner.json");
+        final Path path = this.directory.resolve("vein_miner.json");
         Files.writeString(path, "{\"whitelist\":[\"minecraft:diamond_ore\"]}");
 
-        VeinMinerConfigManager.initialize(directory);
+        VeinMinerConfigManager.initialize(this.directory);
         assertEquals(
                 List.copyOf(VeinMinerConfig.createDefault().allowedTags),
                 List.copyOf(VeinMinerConfigManager.getConfig().allowedTags));
@@ -171,12 +172,12 @@ class VeinMinerConfigManagerTest {
 
     @Test
     void configWithAllowedTagsKeepsThem() throws IOException {
-        Path path = directory.resolve("vein_miner.json");
+        final Path path = this.directory.resolve("vein_miner.json");
         Files.writeString(
                 path,
                 "{\"whitelist\":[\"minecraft:diamond_ore\"],\"allowedTags\":[\"minecraft:logs\"]}");
 
-        VeinMinerConfigManager.initialize(directory);
+        VeinMinerConfigManager.initialize(this.directory);
         assertEquals(
                 List.of("minecraft:logs"),
                 List.copyOf(VeinMinerConfigManager.getConfig().allowedTags));
@@ -184,10 +185,10 @@ class VeinMinerConfigManagerTest {
 
     @Test
     void configThatFailedToLoadIsNotOverwrittenUntilAReloadSucceeds() throws IOException {
-        Path path = directory.resolve("vein_miner.json");
+        final Path path = this.directory.resolve("vein_miner.json");
         Files.writeString(path, "{\"maxOreBlocks\": ");
 
-        VeinMinerConfigManager.initialize(directory);
+        VeinMinerConfigManager.initialize(this.directory);
         VeinMinerConfigManager.getConfig().maxOreBlocks = 5;
         assertFalse(VeinMinerConfigManager.saveToDisk());
         assertEquals("{\"maxOreBlocks\": ", Files.readString(path));
@@ -200,9 +201,9 @@ class VeinMinerConfigManagerTest {
 
     @Test
     void reloadAfterDeletingTheFileRestoresDefaultsAndRecreatesIt() throws IOException {
-        Path path = directory.resolve("vein_miner.json");
+        final Path path = this.directory.resolve("vein_miner.json");
 
-        VeinMinerConfigManager.initialize(directory);
+        VeinMinerConfigManager.initialize(this.directory);
         assertTrue(Files.exists(path), "A missing config must be created with the defaults");
         VeinMinerConfigManager.getConfig().maxOreBlocks = 5;
         assertTrue(VeinMinerConfigManager.saveToDisk());

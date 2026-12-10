@@ -22,18 +22,18 @@ import net.neoforged.bus.api.EventPriority;
 public final class VeinMinerNeoForgePolicyGameTests {
     private VeinMinerNeoForgePolicyGameTests() {}
 
-    public static void refusedOriginAtHighestPriorityMinesNoVein(GameTestHelper context) {
+    public static void refusedOriginAtHighestPriorityMinesNoVein(final GameTestHelper context) {
         refusedOriginMinesNoVein(context, EventPriority.HIGHEST);
     }
 
-    public static void refusedOriginAtLowestPriorityMinesNoVein(GameTestHelper context) {
+    public static void refusedOriginAtLowestPriorityMinesNoVein(final GameTestHelper context) {
         refusedOriginMinesNoVein(context, EventPriority.LOWEST);
     }
 
-    public static void releasedPreCancelledBreakMinesTheVein(GameTestHelper context) {
-        VeinMinerConfig config = VeinMinerConfigManager.getConfig();
-        ConfigSnapshot snapshot = new ConfigSnapshot(config);
-        ServerPlayer player = createPlayer(context, GameType.CREATIVE, creativeOnlyTool());
+    public static void releasedPreCancelledBreakMinesTheVein(final GameTestHelper context) {
+        final VeinMinerConfig config = VeinMinerConfigManager.getConfig();
+        final ConfigSnapshot snapshot = new ConfigSnapshot(config);
+        final ServerPlayer player = createPlayer(context, GameType.CREATIVE, creativeOnlyTool());
         try {
             configureOreMining(config, 2);
             context.setBlock(ORIGIN, Blocks.DIAMOND_ORE);
@@ -53,10 +53,11 @@ public final class VeinMinerNeoForgePolicyGameTests {
         context.succeed();
     }
 
-    private static void refusedOriginMinesNoVein(GameTestHelper context, EventPriority priority) {
-        VeinMinerConfig config = VeinMinerConfigManager.getConfig();
-        ConfigSnapshot snapshot = new ConfigSnapshot(config);
-        ServerPlayer player = createPlayer(context, Items.DIAMOND_PICKAXE);
+    private static void refusedOriginMinesNoVein(
+            final GameTestHelper context, final EventPriority priority) {
+        final VeinMinerConfig config = VeinMinerConfigManager.getConfig();
+        final ConfigSnapshot snapshot = new ConfigSnapshot(config);
+        final ServerPlayer player = createPlayer(context, Items.DIAMOND_PICKAXE);
         try {
             configureOreMining(config, 2);
             context.setBlock(ORIGIN, Blocks.DIAMOND_ORE);
@@ -77,8 +78,8 @@ public final class VeinMinerNeoForgePolicyGameTests {
     }
 
     private static ItemStack creativeOnlyTool() {
-        ItemStack pickaxe = new ItemStack(Items.DIAMOND_PICKAXE);
-        Tool tool = pickaxe.get(DataComponents.TOOL);
+        final ItemStack pickaxe = new ItemStack(Items.DIAMOND_PICKAXE);
+        final Tool tool = pickaxe.get(DataComponents.TOOL);
         pickaxe.set(
                 DataComponents.TOOL,
                 new Tool(tool.rules(), tool.defaultMiningSpeed(), tool.damagePerBlock(), false));

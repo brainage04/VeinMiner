@@ -15,7 +15,7 @@ public final class VeinMinerTelekinesisNeoForgeGameTest {
     private VeinMinerTelekinesisNeoForgeGameTest() {}
 
     @SubscribeEvent
-    public static void registerTestFunctions(RegisterEvent event) {
+    public static void registerTestFunctions(final RegisterEvent event) {
         register(
                 event,
                 "vein_drops_reach_the_miner_through_telekinesis",
@@ -27,7 +27,7 @@ public final class VeinMinerTelekinesisNeoForgeGameTest {
     }
 
     private static void register(
-            RegisterEvent event, String path, Consumer<GameTestHelper> function) {
+            final RegisterEvent event, final String path, final Consumer<GameTestHelper> function) {
         event.register(
                 BuiltInRegistries.TEST_FUNCTION.key(),
                 Identifier.fromNamespaceAndPath(MOD_ID, path),

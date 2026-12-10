@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test;
 class VeinMinerConfigTest {
     @Test
     void invalidValuesAreResetToSafeDefaults() {
-        VeinMinerConfig config = VeinMinerConfig.createDefault();
+        final VeinMinerConfig config = VeinMinerConfig.createDefault();
         config.maxOreBlocks = VeinMinerConfig.MAX_BLOCKS_PER_VEIN + 1;
         config.maxTreeBlocks = 0;
         config.maxOtherBlocks = -1;
@@ -27,7 +27,7 @@ class VeinMinerConfigTest {
         config.allowedTags = null;
         config.whitelist = new LinkedHashSet<>(List.of("minecraft:diamond_ore", "not valid"));
 
-        List<String> corrections = config.normalize();
+        final List<String> corrections = config.normalize();
 
         assertFalse(corrections.isEmpty());
         assertEquals(VeinMinerConfig.DEFAULT_MAX_ORE_BLOCKS, config.maxOreBlocks);

@@ -43,8 +43,9 @@ public final class VeinMinerShowcase {
 
     private VeinMinerShowcase() {}
 
-    public static void film(ClientGameTestContext context, TestDedicatedServerContext server) {
-        ConfigSnapshot configSnapshot =
+    public static void film(
+            final ClientGameTestContext context, final TestDedicatedServerContext server) {
+        final ConfigSnapshot configSnapshot =
                 server.computeOnServer(
                         minecraftServer -> new ConfigSnapshot(VeinMinerConfigManager.getConfig()));
         server.runOnServer(minecraftServer -> prepareMixedVein(player(minecraftServer)));
@@ -99,22 +100,22 @@ public final class VeinMinerShowcase {
         }
     }
 
-    private static ServerPlayer player(MinecraftServer server) {
+    private static ServerPlayer player(final MinecraftServer server) {
         return server.getPlayerList().getPlayers().getFirst();
     }
 
-    private static void prepareMixedVein(ServerPlayer player) {
-        ServerLevel level = player.level();
+    private static void prepareMixedVein(final ServerPlayer player) {
+        final ServerLevel level = player.level();
         prepareStage(level, player);
         configureMixedOreMining(VeinMinerConfigManager.getConfig());
         for (int index = 0; index < MIXED_VEIN.size(); index++) {
-            Block block = index % 2 == 0 ? Blocks.DIAMOND_ORE : Blocks.DEEPSLATE_DIAMOND_ORE;
+            final Block block = index % 2 == 0 ? Blocks.DIAMOND_ORE : Blocks.DEEPSLATE_DIAMOND_ORE;
             level.setBlock(MIXED_VEIN.get(index), block.defaultBlockState(), 3);
         }
     }
 
-    private static void prepareUnsneakingVein(ServerPlayer player) {
-        ServerLevel level = player.level();
+    private static void prepareUnsneakingVein(final ServerPlayer player) {
+        final ServerLevel level = player.level();
         for (ItemEntity itemEntity : level.getEntitiesOfClass(ItemEntity.class, STAGE_BOUNDS)) {
             itemEntity.discard();
         }
@@ -122,7 +123,7 @@ public final class VeinMinerShowcase {
         level.setBlock(UNSNEAKING_NEIGHBOR, Blocks.DEEPSLATE_DIAMOND_ORE.defaultBlockState(), 3);
     }
 
-    private static void prepareStage(ServerLevel level, ServerPlayer player) {
+    private static void prepareStage(final ServerLevel level, final ServerPlayer player) {
         for (BlockPos position : BlockPos.betweenClosed(-4, STAGE_Y - 1, -4, 12, STAGE_Y + 3, 8)) {
             level.setBlock(
                     position,
@@ -139,7 +140,7 @@ public final class VeinMinerShowcase {
         player.setDeltaMovement(Vec3.ZERO);
     }
 
-    private static void configureMixedOreMining(VeinMinerConfig config) {
+    private static void configureMixedOreMining(final VeinMinerConfig config) {
         config.enableVeinMining = true;
         config.betterOreVeinMining = true;
         config.maxOreBlocks = MIXED_VEIN.size();
@@ -148,7 +149,8 @@ public final class VeinMinerShowcase {
         config.whitelist.add("minecraft:deepslate_diamond_ore");
     }
 
-    private static void breakBlock(ServerPlayer player, BlockPos position, boolean sneaking) {
+    private static void breakBlock(
+            final ServerPlayer player, final BlockPos position, final boolean sneaking) {
         player.setShiftKeyDown(sneaking);
         if (!player.gameMode.destroyBlock(position)) {
             throw new AssertionError("Expected survival player to destroy " + position + ".");
@@ -161,19 +163,19 @@ public final class VeinMinerShowcase {
         private final int maxOreBlocks;
         private final LinkedHashSet<String> whitelist;
 
-        private ConfigSnapshot(VeinMinerConfig config) {
-            enabled = config.enableVeinMining;
-            betterOreVeinMining = config.betterOreVeinMining;
-            maxOreBlocks = config.maxOreBlocks;
-            whitelist = new LinkedHashSet<>(config.whitelist);
+        private ConfigSnapshot(final VeinMinerConfig config) {
+            this.enabled = config.enableVeinMining;
+            this.betterOreVeinMining = config.betterOreVeinMining;
+            this.maxOreBlocks = config.maxOreBlocks;
+            this.whitelist = new LinkedHashSet<>(config.whitelist);
         }
 
-        private void restore(VeinMinerConfig config) {
-            config.enableVeinMining = enabled;
-            config.betterOreVeinMining = betterOreVeinMining;
-            config.maxOreBlocks = maxOreBlocks;
+        private void restore(final VeinMinerConfig config) {
+            config.enableVeinMining = this.enabled;
+            config.betterOreVeinMining = this.betterOreVeinMining;
+            config.maxOreBlocks = this.maxOreBlocks;
             config.whitelist.clear();
-            config.whitelist.addAll(whitelist);
+            config.whitelist.addAll(this.whitelist);
         }
     }
 }

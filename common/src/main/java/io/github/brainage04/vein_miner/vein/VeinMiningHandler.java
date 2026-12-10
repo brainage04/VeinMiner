@@ -30,21 +30,21 @@ public final class VeinMiningHandler {
     }
 
     public static int additionalBlockDurabilityCost() {
-        MiningContext context = MINING_CONTEXT.get();
+        final MiningContext context = MINING_CONTEXT.get();
         return context == null ? 0 : context.durabilityCost;
     }
 
     public static float additionalBlockExhaustionCost() {
-        MiningContext context = MINING_CONTEXT.get();
+        final MiningContext context = MINING_CONTEXT.get();
         return context == null ? 0.0F : context.exhaustionCost;
     }
 
     public static boolean beforeBlockBreak(
-            Level world,
-            Player player,
-            BlockPos pos,
-            BlockState state,
-            @Nullable net.minecraft.world.level.block.entity.BlockEntity blockEntity) {
+            final Level world,
+            final Player player,
+            final BlockPos pos,
+            final BlockState state,
+            @Nullable final net.minecraft.world.level.block.entity.BlockEntity blockEntity) {
         pendingVein = null;
         if (miningVein
                 || !(world instanceof ServerLevel level)
@@ -52,8 +52,8 @@ public final class VeinMiningHandler {
             return true;
         }
 
-        VeinMinerConfig config = VeinMinerConfigManager.getConfig();
-        ItemStack tool = serverPlayer.getMainHandItem();
+        final VeinMinerConfig config = VeinMinerConfigManager.getConfig();
+        final ItemStack tool = serverPlayer.getMainHandItem();
         if (!config.enableVeinMining
                 || !VeinMinerPlayerSettings.shouldActivate(serverPlayer)
                 || !config.isBlockWhitelisted(state)
@@ -67,12 +67,13 @@ public final class VeinMiningHandler {
         return true;
     }
 
-    public static void completeBlockBreak(ServerPlayer player, BlockPos pos, boolean destroyed) {
+    public static void completeBlockBreak(
+            final ServerPlayer player, final BlockPos pos, final boolean destroyed) {
         if (miningVein) {
             return;
         }
 
-        PendingVein pending = pendingVein;
+        final PendingVein pending = pendingVein;
         pendingVein = null;
         if (!destroyed
                 || pending == null
@@ -84,18 +85,18 @@ public final class VeinMiningHandler {
         mineConnectedBlocks(pending);
     }
 
-    private static void mineConnectedBlocks(PendingVein pending) {
-        VeinMinerConfig config = VeinMinerConfigManager.getConfig();
-        VeinMinerConfig.Selection selection = config.selection();
-        BlockCategory category = config.category(pending.originState);
-        int maxBlocks = config.maxBlocks(category);
+    private static void mineConnectedBlocks(final PendingVein pending) {
+        final VeinMinerConfig config = VeinMinerConfigManager.getConfig();
+        final VeinMinerConfig.Selection selection = config.selection();
+        final BlockCategory category = config.category(pending.originState);
+        final int maxBlocks = config.maxBlocks(category);
         if (maxBlocks <= 1) {
             return;
         }
 
-        ServerLevel level = pending.level;
-        ServerChunkCache chunkSource = level.getChunkSource();
-        LongArrayList connected =
+        final ServerLevel level = pending.level;
+        final ServerChunkCache chunkSource = level.getChunkSource();
+        final LongArrayList connected =
                 VeinSearch.connectedBlocks(
                         pending.originPos,
                         maxBlocks,
@@ -109,7 +110,7 @@ public final class VeinMiningHandler {
                             if (!pending.player.mayInteract(level, neighborPos)) {
                                 return false;
                             }
-                            BlockState neighborState = level.getBlockState(neighborPos);
+                            final BlockState neighborState = level.getBlockState(neighborPos);
                             return selection.allows(neighborState)
                                     && VeinMinerPlayerSettings.allowsBlock(
                                             pending.player, neighborState)
@@ -118,18 +119,18 @@ public final class VeinMiningHandler {
                         });
 
         miningVein = true;
-        MiningContext context =
+        final MiningContext context =
                 new MiningContext(config.durabilityCostPerBlock, config.exhaustionCostPerBlock);
         try {
             for (long packedPos : connected) {
-                BlockPos targetPos = BlockPos.of(packedPos);
+                final BlockPos targetPos = BlockPos.of(packedPos);
                 // Another mod's break listener may move the world border or change the ops
                 // while earlier blocks of the vein break.
                 if (!pending.player.mayInteract(pending.level, targetPos)) {
                     continue;
                 }
-                BlockState targetState = pending.level.getBlockState(targetPos);
-                ItemStack currentTool = pending.player.getMainHandItem();
+                final BlockState targetState = pending.level.getBlockState(targetPos);
+                final ItemStack currentTool = pending.player.getMainHandItem();
                 if (!selection.allows(targetState)
                         || !VeinMinerPlayerSettings.allowsBlock(pending.player, targetState)
                         || !isEquivalentTarget(pending.originState, targetState, category, config)
@@ -152,22 +153,23 @@ public final class VeinMiningHandler {
         }
     }
 
-    private static boolean canAffordAdditionalBlock(ItemStack tool, VeinMinerConfig config) {
+    private static boolean canAffordAdditionalBlock(
+            final ItemStack tool, final VeinMinerConfig config) {
         if (!config.stopBeforeBreakingTool
                 || !tool.isDamageableItem()
                 || config.durabilityCostPerBlock == 0) {
             return true;
         }
-        int remainingDurability = tool.getMaxDamage() - tool.getDamageValue();
+        final int remainingDurability = tool.getMaxDamage() - tool.getDamageValue();
         return remainingDurability - config.durabilityCostPerBlock
                 >= config.minimumRemainingDurability;
     }
 
     private static boolean isEquivalentTarget(
-            BlockState origin,
-            BlockState candidate,
-            BlockCategory category,
-            VeinMinerConfig config) {
+            final BlockState origin,
+            final BlockState candidate,
+            final BlockCategory category,
+            final VeinMinerConfig config) {
         if (config.category(candidate) != category) {
             return false;
         }
@@ -181,23 +183,23 @@ public final class VeinMiningHandler {
         };
     }
 
-    private static boolean sameOreFamily(BlockState first, BlockState second) {
-        Identifier firstId = blockId(first);
-        Identifier secondId = blockId(second);
+    private static boolean sameOreFamily(final BlockState first, final BlockState second) {
+        final Identifier firstId = blockId(first);
+        final Identifier secondId = blockId(second);
         return firstId.getNamespace().equals(secondId.getNamespace())
                 && stripPrefix(firstId.getPath(), "deepslate_")
                         .equals(stripPrefix(secondId.getPath(), "deepslate_"));
     }
 
-    private static boolean sameWoodFamily(BlockState first, BlockState second) {
-        Identifier firstId = blockId(first);
-        Identifier secondId = blockId(second);
+    private static boolean sameWoodFamily(final BlockState first, final BlockState second) {
+        final Identifier firstId = blockId(first);
+        final Identifier secondId = blockId(second);
         return firstId.getNamespace().equals(secondId.getNamespace())
                 && woodFamily(firstId.getPath()).equals(woodFamily(secondId.getPath()));
     }
 
-    private static String woodFamily(String path) {
-        String normalized = stripPrefix(path, "stripped_");
+    private static String woodFamily(final String path) {
+        final String normalized = stripPrefix(path, "stripped_");
         for (String suffix : new String[] {"_log", "_wood", "_stem", "_hyphae"}) {
             if (normalized.endsWith(suffix)) {
                 return normalized.substring(0, normalized.length() - suffix.length());
@@ -206,11 +208,11 @@ public final class VeinMiningHandler {
         return normalized;
     }
 
-    private static String stripPrefix(String value, String prefix) {
+    private static String stripPrefix(final String value, final String prefix) {
         return value.startsWith(prefix) ? value.substring(prefix.length()) : value;
     }
 
-    private static Identifier blockId(BlockState state) {
+    private static Identifier blockId(final BlockState state) {
         return BuiltInRegistries.BLOCK.getKey(state.getBlock());
     }
 

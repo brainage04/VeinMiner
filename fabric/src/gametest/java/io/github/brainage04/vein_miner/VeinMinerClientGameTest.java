@@ -31,7 +31,7 @@ public class VeinMinerClientGameTest implements FabricClientGameTest {
     private static final int SPAWN_CHECK_HEIGHT = 30;
 
     @Override
-    public void runTest(ClientGameTestContext context) {
+    public void runTest(final ClientGameTestContext context) {
         ClientGameTestServers.withDedicatedServer(
                 context,
                 ClientGameTestServers.flatServerProperties(),
@@ -47,24 +47,24 @@ public class VeinMinerClientGameTest implements FabricClientGameTest {
      * Spawn protection exists only on a dedicated server (DedicatedServer.java:512-535); the
      * GameTest server never protects anything (MinecraftServer.java:1413-1415).
      */
-    private static void spawnProtectedBlocksAreNotMined(MinecraftServer minecraftServer) {
-        DedicatedServer server = (DedicatedServer) minecraftServer;
-        ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
-        ServerLevel level = player.level();
-        BlockPos spawn = level.getRespawnData().pos();
-        BlockPos base = spawn.above(SPAWN_CHECK_HEIGHT);
+    private static void spawnProtectedBlocksAreNotMined(final MinecraftServer minecraftServer) {
+        final DedicatedServer server = (DedicatedServer) minecraftServer;
+        final ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
+        final ServerLevel level = player.level();
+        final BlockPos spawn = level.getRespawnData().pos();
+        final BlockPos base = spawn.above(SPAWN_CHECK_HEIGHT);
         // Protected: at most SPAWN_PROTECTION_RADIUS blocks from the spawn on both axes.
-        BlockPos origin = base.east(SPAWN_PROTECTION_RADIUS + 2);
-        BlockPos outside = base.east(SPAWN_PROTECTION_RADIUS + 1);
-        BlockPos protectedEdge = base.east(SPAWN_PROTECTION_RADIUS);
-        BlockPos protectedInner = base.east(SPAWN_PROTECTION_RADIUS - 1);
-        List<BlockPos> vein = List.of(origin, outside, protectedEdge, protectedInner);
-        NameAndId operator = new NameAndId(UUID.randomUUID(), "VeinMinerOperator");
-        int previousRadius = server.spawnProtectionRadius();
-        GameType previousGameMode = player.gameMode.getGameModeForPlayer();
-        ItemStack previousTool = player.getMainHandItem();
-        VeinMinerConfig config = VeinMinerConfigManager.getConfig();
-        ConfigSnapshot snapshot = new ConfigSnapshot(config);
+        final BlockPos origin = base.east(SPAWN_PROTECTION_RADIUS + 2);
+        final BlockPos outside = base.east(SPAWN_PROTECTION_RADIUS + 1);
+        final BlockPos protectedEdge = base.east(SPAWN_PROTECTION_RADIUS);
+        final BlockPos protectedInner = base.east(SPAWN_PROTECTION_RADIUS - 1);
+        final List<BlockPos> vein = List.of(origin, outside, protectedEdge, protectedInner);
+        final NameAndId operator = new NameAndId(UUID.randomUUID(), "VeinMinerOperator");
+        final int previousRadius = server.spawnProtectionRadius();
+        final GameType previousGameMode = player.gameMode.getGameModeForPlayer();
+        final ItemStack previousTool = player.getMainHandItem();
+        final VeinMinerConfig config = VeinMinerConfigManager.getConfig();
+        final ConfigSnapshot snapshot = new ConfigSnapshot(config);
         try {
             configureOreMining(config, vein.size());
             server.setSpawnProtectionRadius(SPAWN_PROTECTION_RADIUS);

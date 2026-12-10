@@ -9,119 +9,121 @@ import net.minecraft.gametest.framework.GameTestHelper;
 
 public class VeinMinerPolicyGameTest {
     @GameTest
-    public void queuedDecayHonoursDisableAndShutdown(GameTestHelper context) {
+    public void queuedDecayHonoursDisableAndShutdown(final GameTestHelper context) {
         VeinMinerLeafGameTests.queuedDecayHonoursDisableAndShutdown(context);
     }
 
     @GameTest
-    public void queuedDecayHonoursRandomTickRuleAndLeafState(GameTestHelper context) {
+    public void queuedDecayHonoursRandomTickRuleAndLeafState(final GameTestHelper context) {
         VeinMinerLeafGameTests.queuedDecayHonoursRandomTickRuleAndLeafState(context);
     }
 
     @GameTest
-    public void unreadablePlayerSettingsAreNotOverwritten(GameTestHelper context) {
+    public void unreadablePlayerSettingsAreNotOverwritten(final GameTestHelper context) {
         VeinMinerBehaviourGameTests.unreadablePlayerSettingsAreNotOverwritten(context);
     }
 
     @GameTest
-    public void playerSettingsFromPreviousVersionLoad(GameTestHelper context) {
+    public void playerSettingsFromPreviousVersionLoad(final GameTestHelper context) {
         VeinMinerBehaviourGameTests.playerSettingsFromPreviousVersionLoad(context);
     }
 
     @GameTest
-    public void globalClearConfirmationDoesNotSurviveShutdown(GameTestHelper context) {
+    public void globalClearConfirmationDoesNotSurviveShutdown(final GameTestHelper context) {
         VeinMinerBehaviourGameTests.globalClearConfirmationDoesNotSurviveShutdown(context);
     }
 
     @GameTest
-    public void activationAndTogglesControlConnectedMining(GameTestHelper context) {
+    public void activationAndTogglesControlConnectedMining(final GameTestHelper context) {
         VeinMinerBehaviourGameTests.activationAndTogglesControlConnectedMining(context);
     }
 
     @GameTest
-    public void personalCommandsPersistAndCannotOverrideServerDenials(GameTestHelper context) {
+    public void personalCommandsPersistAndCannotOverrideServerDenials(
+            final GameTestHelper context) {
         VeinMinerBehaviourGameTests.personalCommandsPersistAndCannotOverrideServerDenials(context);
     }
 
     @GameTest
-    public void adminCommandsPersistSettingsAndRejectInvalidLimits(GameTestHelper context) {
+    public void adminCommandsPersistSettingsAndRejectInvalidLimits(final GameTestHelper context) {
         VeinMinerBehaviourGameTests.adminCommandsPersistSettingsAndRejectInvalidLimits(context);
     }
 
     @GameTest
-    public void faceAdjacencyLeavesDiagonalOreIntact(GameTestHelper context) {
+    public void faceAdjacencyLeavesDiagonalOreIntact(final GameTestHelper context) {
         VeinMinerPolicyGameTests.faceAdjacencyLeavesDiagonalOreIntact(context);
     }
 
     @GameTest
-    public void categoryLimitCapsConnectedOreCount(GameTestHelper context) {
+    public void categoryLimitCapsConnectedOreCount(final GameTestHelper context) {
         VeinMinerPolicyGameTests.categoryLimitCapsConnectedOreCount(context);
     }
 
     @GameTest
-    public void blocksBeyondTheWorldBorderAreNotMined(GameTestHelper context) {
+    public void blocksBeyondTheWorldBorderAreNotMined(final GameTestHelper context) {
         VeinMinerPolicyGameTests.blocksBeyondTheWorldBorderAreNotMined(context);
     }
 
     @GameTest
-    public void borderMovedDuringTheVeinStopsTheVeinThere(GameTestHelper context) {
+    public void borderMovedDuringTheVeinStopsTheVeinThere(final GameTestHelper context) {
         VeinMinerPolicyGameTests.borderMovedDuringTheVeinStopsTheVeinThere(
                 context, VeinMinerFabricBreakInterference.INSTANCE);
     }
 
     @GameTest
-    public void refusedExtraBlockStaysWhileTheRestIsMined(GameTestHelper context) {
+    public void refusedExtraBlockStaysWhileTheRestIsMined(final GameTestHelper context) {
         VeinMinerPolicyGameTests.refusedExtraBlockStaysWhileTheRestIsMined(
                 context, VeinMinerFabricBreakInterference.INSTANCE);
     }
 
     @GameTest
-    public void veinSearchLeavesUnloadedChunksUnloaded(GameTestHelper context) {
+    public void veinSearchLeavesUnloadedChunksUnloaded(final GameTestHelper context) {
         VeinMinerPolicyGameTests.veinSearchLeavesUnloadedChunksUnloaded(context);
     }
 
     @GameTest
-    public void additionalBlocksUseConfiguredCostsAndAwardMiningStats(GameTestHelper context) {
+    public void additionalBlocksUseConfiguredCostsAndAwardMiningStats(
+            final GameTestHelper context) {
         VeinMinerPolicyGameTests.additionalBlocksUseConfiguredCostsAndAwardMiningStats(context);
     }
 
     @GameTest
-    public void toolProtectionStopsBeforeLastDurabilityPoint(GameTestHelper context) {
+    public void toolProtectionStopsBeforeLastDurabilityPoint(final GameTestHelper context) {
         VeinMinerPolicyGameTests.toolProtectionStopsBeforeLastDurabilityPoint(context);
     }
 
     @GameTest
-    public void betterTreeMiningConnectsStrippedWoodFamily(GameTestHelper context) {
+    public void betterTreeMiningConnectsStrippedWoodFamily(final GameTestHelper context) {
         VeinMinerPolicyGameTests.betterTreeMiningConnectsStrippedWoodFamily(context);
     }
 
     @GameTest
-    public void selectionTagCommandsAcceptNamespacedIds(GameTestHelper context) {
+    public void selectionTagCommandsAcceptNamespacedIds(final GameTestHelper context) {
         VeinMinerCommandGameTests.selectionTagCommandsAcceptNamespacedIds(context);
     }
 
     @GameTest
-    public void denyTagOverridesAllowedBlock(GameTestHelper context) {
+    public void denyTagOverridesAllowedBlock(final GameTestHelper context) {
         VeinMinerPolicyGameTests.denyTagOverridesAllowedBlock(context);
     }
 
     @GameTest
-    public void personalWhitelistFurtherNarrowsServerSelection(GameTestHelper context) {
+    public void personalWhitelistFurtherNarrowsServerSelection(final GameTestHelper context) {
         VeinMinerPolicyGameTests.personalWhitelistFurtherNarrowsServerSelection(context);
     }
 
     @GameTest
-    public void fastLeafDecayHasAnIndependentMasterSwitch(GameTestHelper context) {
+    public void fastLeafDecayHasAnIndependentMasterSwitch(final GameTestHelper context) {
         VeinMinerPolicyGameTests.fastLeafDecayHasAnIndependentMasterSwitch(context);
     }
 
     @GameTest
-    public void playerToggleIsPersistedInWorldStorage(GameTestHelper context) {
+    public void playerToggleIsPersistedInWorldStorage(final GameTestHelper context) {
         VeinMinerPolicyGameTests.playerToggleIsPersistedInWorldStorage(context);
     }
 
     @GameTest
-    public void combinedServerHelpIncludesVeinMiner(GameTestHelper context) {
+    public void combinedServerHelpIncludesVeinMiner(final GameTestHelper context) {
         VeinMinerPolicyGameTests.combinedServerHelpIncludesVeinMiner(context);
     }
 }

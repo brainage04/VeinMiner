@@ -24,28 +24,28 @@ public final class VeinMinerFabric implements ModInitializer, ServerPlatform {
     }
 
     @Override
-    public void registerCommands(CommandRegistrar registrar) {
+    public void registerCommands(final CommandRegistrar registrar) {
         CommandRegistrationCallback.EVENT.register(
                 (dispatcher, context, environment) -> registrar.register(dispatcher, context));
     }
 
     @Override
-    public void registerBlockBreak(BlockBreakCallback callback) {
+    public void registerBlockBreak(final BlockBreakCallback callback) {
         PlayerBlockBreakEvents.BEFORE.register(callback::beforeBreak);
     }
 
     @Override
-    public void registerServerTick(Consumer<MinecraftServer> callback) {
+    public void registerServerTick(final Consumer<MinecraftServer> callback) {
         ServerTickEvents.END_SERVER_TICK.register(callback::accept);
     }
 
     @Override
-    public void registerServerStarted(Consumer<MinecraftServer> callback) {
+    public void registerServerStarted(final Consumer<MinecraftServer> callback) {
         ServerLifecycleEvents.SERVER_STARTED.register(callback::accept);
     }
 
     @Override
-    public void registerServerStopping(Consumer<MinecraftServer> callback) {
+    public void registerServerStopping(final Consumer<MinecraftServer> callback) {
         ServerLifecycleEvents.SERVER_STOPPING.register(callback::accept);
     }
 }

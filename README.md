@@ -69,5 +69,6 @@ When [Telekinesis](https://github.com/brainage04/Telekinesis) is installed, drop
 
 - [Building and GameTests](https://github.com/brainage04/MinecraftModConventions/blob/main/docs/GRADLE_RUN_TASKS.md)
 - [Releases](https://github.com/brainage04/MinecraftModConventions/blob/main/docs/RELEASE.md)
-- [Modrinth and CurseForge publishing](https://github.com/brainage04/MinecraftModConventions/blob/main/docs/MODRINTH.md)
+- [Modrinth publishing](https://github.com/brainage04/MinecraftModConventions/blob/main/docs/MODRINTH.md)
+- [CurseForge publishing](https://github.com/brainage04/MinecraftModConventions/blob/main/docs/CURSEFORGE.md)
 - [Development](docs/DEVELOPMENT.md) - builds and tests

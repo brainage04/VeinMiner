@@ -27,8 +27,8 @@ public abstract class ServerPlayerGameModeCostMixin {
 
     @Inject(method = "destroyBlock", at = @At("RETURN"))
     private void veinMiner$mineConnectedBlocksAfterOrigin(
-            BlockPos pos, CallbackInfoReturnable<Boolean> callback) {
-        VeinMiningHandler.completeBlockBreak(player, pos, callback.getReturnValueZ());
+            final BlockPos pos, final CallbackInfoReturnable<Boolean> callback) {
+        VeinMiningHandler.completeBlockBreak(this.player, pos, callback.getReturnValueZ());
     }
 
     @WrapOperation(
@@ -39,20 +39,20 @@ public abstract class ServerPlayerGameModeCostMixin {
                             target =
                                     "Lnet/minecraft/world/item/ItemStack;mineBlock(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/player/Player;)V"))
     private void veinMiner$applyConfiguredDurabilityCost(
-            ItemStack stack,
-            Level level,
-            BlockState state,
-            BlockPos pos,
-            Player player,
-            Operation<Void> original) {
+            final ItemStack stack,
+            final Level level,
+            final BlockState state,
+            final BlockPos pos,
+            final Player player,
+            final Operation<Void> original) {
         if (!VeinMiningHandler.isMiningAdditionalBlock()) {
             original.call(stack, level, state, pos, player);
             return;
         }
 
-        Item usedItem = stack.getItem();
-        boolean isTool = stack.has(DataComponents.TOOL);
-        int durabilityCost = VeinMiningHandler.additionalBlockDurabilityCost();
+        final Item usedItem = stack.getItem();
+        final boolean isTool = stack.has(DataComponents.TOOL);
+        final int durabilityCost = VeinMiningHandler.additionalBlockDurabilityCost();
         if (durabilityCost > 0) {
             stack.hurtAndBreak(durabilityCost, player, EquipmentSlot.MAINHAND);
         }

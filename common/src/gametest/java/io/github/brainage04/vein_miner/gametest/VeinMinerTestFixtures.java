@@ -32,20 +32,20 @@ public final class VeinMinerTestFixtures {
      * A survival player holding {@code tool}; see {@link #createPlayer(GameTestHelper, GameType,
      * ItemStack)}.
      */
-    public static ServerPlayer createPlayer(GameTestHelper helper, Item tool) {
+    public static ServerPlayer createPlayer(final GameTestHelper helper, final Item tool) {
         return createPlayer(helper, GameType.SURVIVAL, new ItemStack(tool));
     }
 
     /** A player that vein mines with every break: enabled, always active, no personal whitelist. */
     public static ServerPlayer createPlayer(
-            GameTestHelper helper, GameType gameType, ItemStack tool) {
-        ServerPlayer player = (ServerPlayer) helper.makeMockServerPlayer(gameType);
+            final GameTestHelper helper, final GameType gameType, final ItemStack tool) {
+        final ServerPlayer player = (ServerPlayer) helper.makeMockServerPlayer(gameType);
         prepareVeinMiner(player, tool);
         return player;
     }
 
     /** Makes {@code player} vein mine with every break while holding {@code tool}. */
-    public static void prepareVeinMiner(ServerPlayer player, ItemStack tool) {
+    public static void prepareVeinMiner(final ServerPlayer player, final ItemStack tool) {
         player.setShiftKeyDown(false);
         player.setItemInHand(InteractionHand.MAIN_HAND, tool);
         VeinMinerPlayerSettings.setEnabled(player, true);
@@ -54,7 +54,7 @@ public final class VeinMinerTestFixtures {
     }
 
     /** Puts the player's settings back to the defaults the other tests expect. */
-    public static void resetPlayer(ServerPlayer player) {
+    public static void resetPlayer(final ServerPlayer player) {
         VeinMinerPlayerSettings.setEnabled(player, true);
         VeinMinerPlayerSettings.setActivationMode(player, ActivationMode.WHILE_SNEAKING);
         VeinMinerPlayerSettings.clearPersonalWhitelist(player);
@@ -64,7 +64,7 @@ public final class VeinMinerTestFixtures {
     /**
      * Vein mining on for diamond ore alone, up to {@code limit} blocks, with every neighbour shape.
      */
-    public static void configureOreMining(VeinMinerConfig config, int limit) {
+    public static void configureOreMining(final VeinMinerConfig config, final int limit) {
         config.enableVeinMining = true;
         config.maxOreBlocks = limit;
         config.adjacencyMode = AdjacencyMode.FACES_EDGES_CORNERS;
@@ -81,17 +81,17 @@ public final class VeinMinerTestFixtures {
     }
 
     /** Adds {@code block} to the server's explicitly allowed blocks. */
-    public static void allowBlock(VeinMinerConfig config, Block block) {
+    public static void allowBlock(final VeinMinerConfig config, final Block block) {
         config.whitelist.add(BuiltInRegistries.BLOCK.getKey(block).toString());
     }
 
-    public static void destroyOrigin(GameTestHelper helper, ServerPlayer player) {
+    public static void destroyOrigin(final GameTestHelper helper, final ServerPlayer player) {
         if (!player.gameMode.destroyBlock(helper.absolutePos(ORIGIN))) {
             throw new AssertionError("Expected the survival player to destroy the origin block.");
         }
     }
 
-    public static int countInventoryItem(ServerPlayer player, Item item) {
+    public static int countInventoryItem(final ServerPlayer player, final Item item) {
         int count = 0;
         for (ItemStack stack : player.getInventory().getNonEquipmentItems()) {
             if (stack.is(item)) {
@@ -104,10 +104,10 @@ public final class VeinMinerTestFixtures {
     /**
      * Counts dropped items inside this test's own structure, so neighbouring tests cannot leak in.
      */
-    public static int countWorldItem(GameTestHelper helper, Item item) {
+    public static int countWorldItem(final GameTestHelper helper, final Item item) {
         int count = 0;
         for (ItemEntity itemEntity : helper.getEntities(EntityTypes.ITEM)) {
-            ItemStack stack = itemEntity.getItem();
+            final ItemStack stack = itemEntity.getItem();
             if (stack.is(item)) {
                 count += stack.getCount();
             }
@@ -120,12 +120,13 @@ public final class VeinMinerTestFixtures {
      * returns the action that puts the border back. Callers restore it before their test function
      * returns, so the border never moves while another test runs.
      */
-    public static Runnable moveEastBorderTo(GameTestHelper helper, BlockPos firstOutside) {
-        WorldBorder border = helper.getLevel().getWorldBorder();
-        double centerX = border.getCenterX();
-        double centerZ = border.getCenterZ();
-        double size = border.getSize();
-        BlockPos absolute = helper.absolutePos(firstOutside);
+    public static Runnable moveEastBorderTo(
+            final GameTestHelper helper, final BlockPos firstOutside) {
+        final WorldBorder border = helper.getLevel().getWorldBorder();
+        final double centerX = border.getCenterX();
+        final double centerZ = border.getCenterZ();
+        final double size = border.getSize();
+        final BlockPos absolute = helper.absolutePos(firstOutside);
         border.setSize(BORDER_TEST_SIZE);
         border.setCenter(absolute.getX() - BORDER_TEST_SIZE / 2.0D, absolute.getZ() + 0.5D);
         return () -> {
@@ -150,12 +151,12 @@ public final class VeinMinerTestFixtures {
         private static final Gson GSON = new Gson();
         private final String json;
 
-        public ConfigSnapshot(VeinMinerConfig config) {
-            json = GSON.toJson(config);
+        public ConfigSnapshot(final VeinMinerConfig config) {
+            this.json = GSON.toJson(config);
         }
 
-        public void restore(VeinMinerConfig config) {
-            VeinMinerConfig saved = GSON.fromJson(json, VeinMinerConfig.class);
+        public void restore(final VeinMinerConfig config) {
+            final VeinMinerConfig saved = GSON.fromJson(this.json, VeinMinerConfig.class);
             for (Field field : VeinMinerConfig.class.getDeclaredFields()) {
                 if (Modifier.isStatic(field.getModifiers())) {
                     continue;

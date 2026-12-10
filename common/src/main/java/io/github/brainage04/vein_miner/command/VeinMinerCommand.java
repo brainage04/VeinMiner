@@ -73,14 +73,15 @@ public final class VeinMinerCommand {
     private VeinMinerCommand() {}
 
     public static void initialize(
-            CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext buildContext) {
-        Entry<Block> block =
+            final CommandDispatcher<CommandSourceStack> dispatcher,
+            final CommandBuildContext buildContext) {
+        final Entry<Block> block =
                 new Entry<>(
                         "block",
                         () -> BlockStateArgument.block(buildContext),
                         (context, name) ->
                                 BlockStateArgument.getBlock(context, name).getState().getBlock());
-        Entry<Identifier> tag =
+        final Entry<Identifier> tag =
                 new Entry<>("tag", IdentifierArgument::id, IdentifierArgument::getId);
         dispatcher.register(
                 literal("veinminer")
@@ -138,7 +139,7 @@ public final class VeinMinerCommand {
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> personalWhitelistCommands(
-            Entry<Block> block) {
+            final Entry<Block> block) {
         return listCommands(
                 literal("whitelist")
                         .executes(context -> showPersonalWhitelistStatus(context.getSource()))
@@ -164,7 +165,7 @@ public final class VeinMinerCommand {
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> adminCommands(
-            Entry<Block> block, Entry<Identifier> tag) {
+            final Entry<Block> block, final Entry<Identifier> tag) {
         return literal("admin")
                 .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                 .executes(context -> showAdminStatus(context.getSource()))
@@ -381,7 +382,7 @@ public final class VeinMinerCommand {
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> limitCommand(
-            String name, VeinMinerConfig.BlockCategory category) {
+            final String name, final VeinMinerConfig.BlockCategory category) {
         return literal(name)
                 .then(
                         argument(
@@ -398,7 +399,7 @@ public final class VeinMinerCommand {
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> blockSelectionCommands(
-            String name, Entry<Block> block, boolean denied) {
+            final String name, final Entry<Block> block, final boolean denied) {
         return listCommands(
                 literal(name),
                 block,
@@ -416,7 +417,7 @@ public final class VeinMinerCommand {
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> tagSelectionCommands(
-            String name, Entry<Identifier> tag, boolean denied) {
+            final String name, final Entry<Identifier> tag, final boolean denied) {
         return listCommands(
                 literal(name),
                 tag,
@@ -433,13 +434,13 @@ public final class VeinMinerCommand {
                                 page));
     }
 
-    private static LinkedHashSet<String> blockSelection(boolean denied) {
-        VeinMinerConfig config = VeinMinerConfigManager.getConfig();
+    private static LinkedHashSet<String> blockSelection(final boolean denied) {
+        final VeinMinerConfig config = VeinMinerConfigManager.getConfig();
         return denied ? config.deniedBlocks : config.whitelist;
     }
 
-    private static LinkedHashSet<String> tagSelection(boolean denied) {
-        VeinMinerConfig config = VeinMinerConfigManager.getConfig();
+    private static LinkedHashSet<String> tagSelection(final boolean denied) {
+        final VeinMinerConfig config = VeinMinerConfigManager.getConfig();
         return denied ? config.deniedTags : config.allowedTags;
     }
 
@@ -448,14 +449,14 @@ public final class VeinMinerCommand {
      * [page]} to the node of one of the five block lists.
      */
     private static <T> LiteralArgumentBuilder<CommandSourceStack> listCommands(
-            LiteralArgumentBuilder<CommandSourceStack> node,
-            Entry<T> entry,
-            SuggestionProvider<CommandSourceStack> addSuggestions,
-            SuggestionProvider<CommandSourceStack> removeSuggestions,
-            SourceAction<T> add,
-            SourceAction<T> remove,
-            Command<CommandSourceStack> clear,
-            SourceAction<Integer> list) {
+            final LiteralArgumentBuilder<CommandSourceStack> node,
+            final Entry<T> entry,
+            final SuggestionProvider<CommandSourceStack> addSuggestions,
+            final SuggestionProvider<CommandSourceStack> removeSuggestions,
+            final SourceAction<T> add,
+            final SourceAction<T> remove,
+            final Command<CommandSourceStack> clear,
+            final SourceAction<Integer> list) {
         node.then(literal("add").then(entry.argument(addSuggestions, add)))
                 .then(literal("remove").then(entry.argument(removeSuggestions, remove)));
         if (clear != null) {
@@ -487,32 +488,36 @@ public final class VeinMinerCommand {
     /** What a block list holds: the argument's name, its type and how to read the entry. */
     private record Entry<T>(String name, Supplier<ArgumentType<?>> type, ArgumentReader<T> reader) {
         private RequiredArgumentBuilder<CommandSourceStack, ?> argument(
-                SuggestionProvider<CommandSourceStack> suggestions, SourceAction<T> action) {
-            return Commands.argument(name, type.get())
+                final SuggestionProvider<CommandSourceStack> suggestions,
+                final SourceAction<T> action) {
+            return Commands.argument(this.name, this.type.get())
                     .suggests(suggestions)
                     .executes(
-                            context -> action.run(context.getSource(), reader.read(context, name)));
+                            context ->
+                                    action.run(
+                                            context.getSource(),
+                                            this.reader.read(context, this.name)));
         }
     }
 
-    public static void shutdown(MinecraftServer server) {
+    public static void shutdown(final MinecraftServer server) {
         GLOBAL_WHITELIST_CLEAR.clear();
     }
 
-    public static void tick(MinecraftServer server) {
+    public static void tick(final MinecraftServer server) {
         GLOBAL_WHITELIST_CLEAR.expire(
                 server.getTickCount(),
                 id -> {
-                    ServerPlayer player = server.getPlayerList().getPlayer(id);
+                    final ServerPlayer player = server.getPlayerList().getPlayer(id);
                     if (player != null) {
                         FEEDBACK.neutral(player, "Global whitelist clear cancelled.");
                     }
                 });
     }
 
-    private static int showStatus(CommandSourceStack source) {
-        VeinMinerConfig config = VeinMinerConfigManager.getConfig();
-        ServerPlayer player;
+    private static int showStatus(final CommandSourceStack source) {
+        final VeinMinerConfig config = VeinMinerConfigManager.getConfig();
+        final ServerPlayer player;
         try {
             player = source.getPlayerOrException();
         } catch (CommandSyntaxException exception) {
@@ -538,8 +543,8 @@ public final class VeinMinerCommand {
         return 1;
     }
 
-    private static int showAdminStatus(CommandSourceStack source) {
-        VeinMinerConfig config = VeinMinerConfigManager.getConfig();
+    private static int showAdminStatus(final CommandSourceStack source) {
+        final VeinMinerConfig config = VeinMinerConfigManager.getConfig();
         FEEDBACK.neutral(
                 source,
                 "Server config: global=%s, default mode=%s, adjacency=%s",
@@ -576,15 +581,16 @@ public final class VeinMinerCommand {
         return 1;
     }
 
-    private static int togglePersonal(CommandSourceStack source) throws CommandSyntaxException {
-        ServerPlayer player = source.getPlayerOrException();
+    private static int togglePersonal(final CommandSourceStack source)
+            throws CommandSyntaxException {
+        final ServerPlayer player = source.getPlayerOrException();
         return setPersonal(source, !VeinMinerPlayerSettings.isEnabled(player));
     }
 
-    private static int setPersonal(CommandSourceStack source, boolean enabled)
+    private static int setPersonal(final CommandSourceStack source, final boolean enabled)
             throws CommandSyntaxException {
-        ServerPlayer player = source.getPlayerOrException();
-        boolean saved = VeinMinerPlayerSettings.setEnabled(player, enabled);
+        final ServerPlayer player = source.getPlayerOrException();
+        final boolean saved = VeinMinerPlayerSettings.setEnabled(player, enabled);
         FEEDBACK.click(player);
         if (!saved) {
             return FEEDBACK.failure(
@@ -594,10 +600,10 @@ public final class VeinMinerCommand {
         return FEEDBACK.success(source, "Your Vein Miner toggle is now %s.", false, onOff(enabled));
     }
 
-    private static int setPersonalMode(CommandSourceStack source, ActivationMode mode)
+    private static int setPersonalMode(final CommandSourceStack source, final ActivationMode mode)
             throws CommandSyntaxException {
-        ServerPlayer player = source.getPlayerOrException();
-        boolean saved = VeinMinerPlayerSettings.setActivationMode(player, mode);
+        final ServerPlayer player = source.getPlayerOrException();
+        final boolean saved = VeinMinerPlayerSettings.setActivationMode(player, mode);
         FEEDBACK.click(player);
         if (!saved) {
             return FEEDBACK.failure(
@@ -608,9 +614,9 @@ public final class VeinMinerCommand {
                 source, "Your activation mode is now %s.", false, mode.serializedName());
     }
 
-    private static int showPersonalWhitelistStatus(CommandSourceStack source)
+    private static int showPersonalWhitelistStatus(final CommandSourceStack source)
             throws CommandSyntaxException {
-        ServerPlayer player = source.getPlayerOrException();
+        final ServerPlayer player = source.getPlayerOrException();
         return FEEDBACK.neutral(
                 source,
                 "Personal whitelist: %s, %d/%d blocks. Use add, remove, list, clear, enable, or disable.",
@@ -619,10 +625,10 @@ public final class VeinMinerCommand {
                 VeinMinerPlayerSettings.MAX_PERSONAL_WHITELIST_SIZE);
     }
 
-    private static int setPersonalWhitelistEnabled(CommandSourceStack source, boolean enabled)
-            throws CommandSyntaxException {
-        ServerPlayer player = source.getPlayerOrException();
-        boolean saved = VeinMinerPlayerSettings.setPersonalWhitelistEnabled(player, enabled);
+    private static int setPersonalWhitelistEnabled(
+            final CommandSourceStack source, final boolean enabled) throws CommandSyntaxException {
+        final ServerPlayer player = source.getPlayerOrException();
+        final boolean saved = VeinMinerPlayerSettings.setPersonalWhitelistEnabled(player, enabled);
         FEEDBACK.click(player);
         if (!saved) {
             return FEEDBACK.failure(
@@ -631,10 +637,10 @@ public final class VeinMinerCommand {
         return FEEDBACK.success(source, "Personal whitelist is now %s.", false, onOff(enabled));
     }
 
-    private static int addPersonalBlock(CommandSourceStack source, Block block)
+    private static int addPersonalBlock(final CommandSourceStack source, final Block block)
             throws CommandSyntaxException {
-        ServerPlayer player = source.getPlayerOrException();
-        String blockId = BuiltInRegistries.BLOCK.getKey(block).toString();
+        final ServerPlayer player = source.getPlayerOrException();
+        final String blockId = BuiltInRegistries.BLOCK.getKey(block).toString();
         return switch (VeinMinerPlayerSettings.addPersonalBlock(player, block)) {
             case ADDED ->
                     FEEDBACK.success(
@@ -660,10 +666,10 @@ public final class VeinMinerCommand {
         };
     }
 
-    private static int removePersonalBlock(CommandSourceStack source, Block block)
+    private static int removePersonalBlock(final CommandSourceStack source, final Block block)
             throws CommandSyntaxException {
-        ServerPlayer player = source.getPlayerOrException();
-        String blockId = BuiltInRegistries.BLOCK.getKey(block).toString();
+        final ServerPlayer player = source.getPlayerOrException();
+        final String blockId = BuiltInRegistries.BLOCK.getKey(block).toString();
         return switch (VeinMinerPlayerSettings.removePersonalBlock(player, block)) {
             case REMOVED ->
                     FEEDBACK.success(
@@ -678,9 +684,9 @@ public final class VeinMinerCommand {
         };
     }
 
-    private static int clearPersonalWhitelist(CommandSourceStack source)
+    private static int clearPersonalWhitelist(final CommandSourceStack source)
             throws CommandSyntaxException {
-        ServerPlayer player = source.getPlayerOrException();
+        final ServerPlayer player = source.getPlayerOrException();
         if (!VeinMinerPlayerSettings.clearPersonalWhitelist(player)) {
             return FEEDBACK.failure(
                     source, "Personal whitelist cleared for this session but could not be saved.");
@@ -689,9 +695,9 @@ public final class VeinMinerCommand {
                 source, "Personal whitelist cleared; the empty filter remains enabled.", false);
     }
 
-    private static int listPersonalWhitelist(CommandSourceStack source, int page)
+    private static int listPersonalWhitelist(final CommandSourceStack source, final int page)
             throws CommandSyntaxException {
-        ServerPlayer player = source.getPlayerOrException();
+        final ServerPlayer player = source.getPlayerOrException();
         return listSelection(
                 source,
                 "Your personal whitelist",
@@ -699,25 +705,25 @@ public final class VeinMinerCommand {
                 page);
     }
 
-    private static int toggleGlobal(CommandSourceStack source) {
+    private static int toggleGlobal(final CommandSourceStack source) {
         return setGlobal(source, !VeinMinerConfigManager.getConfig().enableVeinMining);
     }
 
-    private static int setGlobal(CommandSourceStack source, boolean enabled) {
+    private static int setGlobal(final CommandSourceStack source, final boolean enabled) {
         return updateConfig(
                 source,
                 config -> config.enableVeinMining = enabled,
                 "Server-wide Vein Miner is now " + onOff(enabled) + ".");
     }
 
-    private static int setDefaultMode(CommandSourceStack source, ActivationMode mode) {
+    private static int setDefaultMode(final CommandSourceStack source, final ActivationMode mode) {
         return updateConfig(
                 source,
                 config -> config.defaultActivationMode = mode,
                 "Default player activation mode set to " + mode.serializedName() + ".");
     }
 
-    private static int setAdjacency(CommandSourceStack source, AdjacencyMode mode) {
+    private static int setAdjacency(final CommandSourceStack source, final AdjacencyMode mode) {
         return updateConfig(
                 source,
                 config -> config.adjacencyMode = mode,
@@ -725,7 +731,9 @@ public final class VeinMinerCommand {
     }
 
     private static int setLimit(
-            CommandSourceStack source, VeinMinerConfig.BlockCategory category, int blocks) {
+            final CommandSourceStack source,
+            final VeinMinerConfig.BlockCategory category,
+            final int blocks) {
         return updateConfig(
                 source,
                 config -> {
@@ -738,66 +746,67 @@ public final class VeinMinerCommand {
                 category.name().toLowerCase() + " limit set to " + blocks + " blocks.");
     }
 
-    private static int setDurabilityCost(CommandSourceStack source, int points) {
+    private static int setDurabilityCost(final CommandSourceStack source, final int points) {
         return updateConfig(
                 source,
                 config -> config.durabilityCostPerBlock = points,
                 "Durability cost set to " + points + " per additional block.");
     }
 
-    private static int setMinimumDurability(CommandSourceStack source, int points) {
+    private static int setMinimumDurability(final CommandSourceStack source, final int points) {
         return updateConfig(
                 source,
                 config -> config.minimumRemainingDurability = points,
                 "Minimum preserved durability set to " + points + ".");
     }
 
-    private static int setToolProtection(CommandSourceStack source, boolean enabled) {
+    private static int setToolProtection(final CommandSourceStack source, final boolean enabled) {
         return updateConfig(
                 source,
                 config -> config.stopBeforeBreakingTool = enabled,
                 "Tool-break protection is now " + onOff(enabled) + ".");
     }
 
-    private static int setExhaustionCost(CommandSourceStack source, float amount) {
+    private static int setExhaustionCost(final CommandSourceStack source, final float amount) {
         return updateConfig(
                 source,
                 config -> config.exhaustionCostPerBlock = amount,
                 "Exhaustion cost set to " + amount + " per additional block.");
     }
 
-    private static int setBetterOres(CommandSourceStack source, boolean enabled) {
+    private static int setBetterOres(final CommandSourceStack source, final boolean enabled) {
         return updateConfig(
                 source,
                 config -> config.betterOreVeinMining = enabled,
                 "Cross-variant ore mining is now " + onOff(enabled) + ".");
     }
 
-    private static int setBetterTrees(CommandSourceStack source, boolean enabled) {
+    private static int setBetterTrees(final CommandSourceStack source, final boolean enabled) {
         return updateConfig(
                 source,
                 config -> config.betterTreeVeinMining = enabled,
                 "Tree-family mining is now " + onOff(enabled) + ".");
     }
 
-    private static int setFastLeafDecay(CommandSourceStack source, boolean enabled) {
+    private static int setFastLeafDecay(final CommandSourceStack source, final boolean enabled) {
         return updateConfig(
                 source,
                 config -> config.fastLeafDecayEnabled = enabled,
                 "Fast leaf decay is now " + onOff(enabled) + ".");
     }
 
-    private static int setLeafDecayMultiplier(CommandSourceStack source, int amount) {
+    private static int setLeafDecayMultiplier(final CommandSourceStack source, final int amount) {
         return updateConfig(
                 source,
                 config -> config.leafDecaySpeedMultiplier = amount,
                 "Fast leaf decay multiplier set to " + amount + "x.");
     }
 
-    private static int addGlobalBlock(CommandSourceStack source, Block block, boolean denied) {
-        Identifier id = BuiltInRegistries.BLOCK.getKey(block);
-        LinkedHashSet<String> selection = blockSelection(denied);
-        String value = id.toString();
+    private static int addGlobalBlock(
+            final CommandSourceStack source, final Block block, final boolean denied) {
+        final Identifier id = BuiltInRegistries.BLOCK.getKey(block);
+        final LinkedHashSet<String> selection = blockSelection(denied);
+        final String value = id.toString();
         if (id == BuiltInRegistries.BLOCK.getDefaultKey() || selection.contains(value)) {
             return FEEDBACK.failure(source, "%s is already in that selection.", id);
         }
@@ -811,9 +820,10 @@ public final class VeinMinerCommand {
         return saveSelectionChange(source, "%s %s.", denied ? "Denied" : "Allowed", id);
     }
 
-    private static int removeGlobalBlock(CommandSourceStack source, Block block, boolean denied) {
-        Identifier id = BuiltInRegistries.BLOCK.getKey(block);
-        LinkedHashSet<String> selection = blockSelection(denied);
+    private static int removeGlobalBlock(
+            final CommandSourceStack source, final Block block, final boolean denied) {
+        final Identifier id = BuiltInRegistries.BLOCK.getKey(block);
+        final LinkedHashSet<String> selection = blockSelection(denied);
         if (!selection.remove(id.toString())) {
             return FEEDBACK.failure(source, "%s is not in that selection.", id);
         }
@@ -825,7 +835,7 @@ public final class VeinMinerCommand {
     }
 
     private static CompletableFuture<Suggestions> suggestBlockTags(
-            CommandContext<CommandSourceStack> context, SuggestionsBuilder builder) {
+            final CommandContext<CommandSourceStack> context, final SuggestionsBuilder builder) {
         return SharedSuggestionProvider.suggestResource(
                 context.getSource()
                         .registryAccess()
@@ -836,15 +846,16 @@ public final class VeinMinerCommand {
     }
 
     private static CompletableFuture<Suggestions> suggestSelectedTags(
-            SuggestionsBuilder builder, boolean denied) {
+            final SuggestionsBuilder builder, final boolean denied) {
         return SharedSuggestionProvider.suggestResource(
                 tagSelection(denied).stream().map(Identifier::tryParse).filter(Objects::nonNull),
                 builder);
     }
 
-    private static int addGlobalTag(CommandSourceStack source, Identifier tagId, boolean denied) {
-        LinkedHashSet<String> selection = tagSelection(denied);
-        String value = tagId.toString();
+    private static int addGlobalTag(
+            final CommandSourceStack source, final Identifier tagId, final boolean denied) {
+        final LinkedHashSet<String> selection = tagSelection(denied);
+        final String value = tagId.toString();
         if (selection.contains(value)) {
             return FEEDBACK.failure(source, "%s is already in that tag selection.", tagId);
         }
@@ -860,8 +871,8 @@ public final class VeinMinerCommand {
     }
 
     private static int removeGlobalTag(
-            CommandSourceStack source, Identifier tagId, boolean denied) {
-        LinkedHashSet<String> selection = tagSelection(denied);
+            final CommandSourceStack source, final Identifier tagId, final boolean denied) {
+        final LinkedHashSet<String> selection = tagSelection(denied);
         if (!selection.remove(tagId.toString())) {
             return FEEDBACK.failure(source, "#%s is not in that tag selection.", tagId);
         }
@@ -872,7 +883,7 @@ public final class VeinMinerCommand {
                 denied ? "denied" : "allowed");
     }
 
-    private static int clearGlobalWhitelist(CommandSourceStack source) {
+    private static int clearGlobalWhitelist(final CommandSourceStack source) {
         // Console and command blocks have no player to confirm with, so they clear straight away.
         if (!(source.getEntity() instanceof ServerPlayer player)) {
             VeinMinerConfigManager.getConfig().whitelist.clear();
@@ -892,11 +903,14 @@ public final class VeinMinerCommand {
     }
 
     private static int listSelection(
-            CommandSourceStack source, String title, List<String> entries, int requestedPage) {
+            final CommandSourceStack source,
+            final String title,
+            final List<String> entries,
+            final int requestedPage) {
         if (entries.isEmpty()) {
             return FEEDBACK.neutral(source, title + " is empty.");
         }
-        int pageCount = (entries.size() + LIST_PAGE_SIZE - 1) / LIST_PAGE_SIZE;
+        final int pageCount = (entries.size() + LIST_PAGE_SIZE - 1) / LIST_PAGE_SIZE;
         if (requestedPage > pageCount) {
             return FEEDBACK.failure(
                     source,
@@ -904,8 +918,8 @@ public final class VeinMinerCommand {
                     requestedPage,
                     pageCount);
         }
-        int start = (requestedPage - 1) * LIST_PAGE_SIZE;
-        int end = Math.min(start + LIST_PAGE_SIZE, entries.size());
+        final int start = (requestedPage - 1) * LIST_PAGE_SIZE;
+        final int end = Math.min(start + LIST_PAGE_SIZE, entries.size());
         FEEDBACK.neutral(
                 source,
                 "%s (%d entries, page %d/%d):",
@@ -920,7 +934,9 @@ public final class VeinMinerCommand {
     }
 
     private static int updateConfig(
-            CommandSourceStack source, Consumer<VeinMinerConfig> change, String message) {
+            final CommandSourceStack source,
+            final Consumer<VeinMinerConfig> change,
+            final String message) {
         change.accept(VeinMinerConfigManager.getConfig());
         if (!VeinMinerConfigManager.saveToDisk()) {
             return FEEDBACK.failure(
@@ -930,7 +946,7 @@ public final class VeinMinerCommand {
     }
 
     private static int saveSelectionChange(
-            CommandSourceStack source, String message, Object... arguments) {
+            final CommandSourceStack source, final String message, final Object... arguments) {
         if (!VeinMinerConfigManager.saveToDisk()) {
             return FEEDBACK.failure(
                     source,
@@ -939,7 +955,7 @@ public final class VeinMinerCommand {
         return FEEDBACK.success(source, message, true, arguments);
     }
 
-    private static int reload(CommandSourceStack source) {
+    private static int reload(final CommandSourceStack source) {
         if (!VeinMinerConfigManager.reloadFromDisk()) {
             return FEEDBACK.failure(
                     source,
@@ -948,11 +964,11 @@ public final class VeinMinerCommand {
         return FEEDBACK.success(source, "Vein Miner config reloaded from disk.", true);
     }
 
-    private static List<String> sorted(LinkedHashSet<String> values) {
+    private static List<String> sorted(final LinkedHashSet<String> values) {
         return values.stream().sorted().toList();
     }
 
-    private static String onOff(boolean enabled) {
+    private static String onOff(final boolean enabled) {
         return enabled ? "enabled" : "disabled";
     }
 }

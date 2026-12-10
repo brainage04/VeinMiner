@@ -35,18 +35,18 @@ public final class VeinMinerTelekinesisGameTests {
 
     private VeinMinerTelekinesisGameTests() {}
 
-    public static void veinDropsReachTheMinerThroughTelekinesis(GameTestHelper helper) {
+    public static void veinDropsReachTheMinerThroughTelekinesis(final GameTestHelper helper) {
         mineVein(helper, true);
     }
 
-    public static void veinDropsStayInTheWorldWithTelekinesisOff(GameTestHelper helper) {
+    public static void veinDropsStayInTheWorldWithTelekinesisOff(final GameTestHelper helper) {
         mineVein(helper, false);
     }
 
-    private static void mineVein(GameTestHelper helper, boolean telekinesis) {
-        VeinMinerConfig config = VeinMinerConfigManager.getConfig();
-        ConfigSnapshot snapshot = new ConfigSnapshot(config);
-        ServerPlayer player = createPlayer(helper, Items.DIAMOND_PICKAXE);
+    private static void mineVein(final GameTestHelper helper, final boolean telekinesis) {
+        final VeinMinerConfig config = VeinMinerConfigManager.getConfig();
+        final ConfigSnapshot snapshot = new ConfigSnapshot(config);
+        final ServerPlayer player = createPlayer(helper, Items.DIAMOND_PICKAXE);
         try {
             configureOreMining(config, VEIN_LENGTH);
             config.durabilityCostPerBlock = DURABILITY_COST_PER_BLOCK;
@@ -54,9 +54,9 @@ public final class VeinMinerTelekinesisGameTests {
             for (int i = 0; i < VEIN_LENGTH; i++) {
                 helper.setBlock(ORIGIN.east(i), Blocks.DIAMOND_ORE);
             }
-            ItemStack pickaxe = player.getMainHandItem();
-            Tool tool = pickaxe.get(DataComponents.TOOL);
-            int experienceBefore = player.totalExperience;
+            final ItemStack pickaxe = player.getMainHandItem();
+            final Tool tool = pickaxe.get(DataComponents.TOOL);
+            final int experienceBefore = player.totalExperience;
 
             destroyOrigin(helper, player);
 
@@ -68,7 +68,7 @@ public final class VeinMinerTelekinesisGameTests {
                     tool.damagePerBlock() + DURABILITY_COST_PER_BLOCK * (VEIN_LENGTH - 1),
                     "pickaxe damage: vanilla's for the origin, the configured cost for each"
                             + " additional block");
-            int experienceGained = player.totalExperience - experienceBefore;
+            final int experienceGained = player.totalExperience - experienceBefore;
             if (telekinesis) {
                 helper.assertTrue(
                         experienceGained >= DIAMOND_ORE_MIN_EXPERIENCE * VEIN_LENGTH,

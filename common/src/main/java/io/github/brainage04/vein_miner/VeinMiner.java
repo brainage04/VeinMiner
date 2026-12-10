@@ -18,7 +18,7 @@ public final class VeinMiner {
 
     private VeinMiner() {}
 
-    public static void initialize(ServerPlatform platform) {
+    public static void initialize(final ServerPlatform platform) {
         VeinMinerConfigManager.initialize(platform.configDirectory());
         platform.registerCommands(VeinMinerCommand::initialize);
         platform.registerBlockBreak(VeinMiningHandler::beforeBlockBreak);

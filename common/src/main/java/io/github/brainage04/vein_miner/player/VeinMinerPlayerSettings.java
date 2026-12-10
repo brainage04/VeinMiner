@@ -28,61 +28,64 @@ public final class VeinMinerPlayerSettings {
 
     private VeinMinerPlayerSettings() {}
 
-    public static synchronized void load(MinecraftServer server) {
+    public static synchronized void load(final MinecraftServer server) {
         STORE.load(server);
     }
 
-    public static synchronized void shutdown(MinecraftServer server) {
+    public static synchronized void shutdown(final MinecraftServer server) {
         STORE.close();
     }
 
-    public static synchronized boolean isEnabled(ServerPlayer player) {
+    public static synchronized boolean isEnabled(final ServerPlayer player) {
         return preference(player).enabled;
     }
 
-    public static synchronized ActivationMode activationMode(ServerPlayer player) {
-        ActivationMode mode = preference(player).activationMode;
+    public static synchronized ActivationMode activationMode(final ServerPlayer player) {
+        final ActivationMode mode = preference(player).activationMode;
         return mode == null ? VeinMinerConfigManager.getConfig().defaultActivationMode : mode;
     }
 
-    public static synchronized boolean shouldActivate(ServerPlayer player) {
+    public static synchronized boolean shouldActivate(final ServerPlayer player) {
         return isEnabled(player) && activationMode(player).isActive(player);
     }
 
-    public static synchronized boolean isPersonalWhitelistEnabled(ServerPlayer player) {
+    public static synchronized boolean isPersonalWhitelistEnabled(final ServerPlayer player) {
         return preference(player).personalWhitelistEnabled;
     }
 
-    public static synchronized boolean allowsBlock(ServerPlayer player, BlockState state) {
-        PlayerPreference preference = preference(player);
+    public static synchronized boolean allowsBlock(
+            final ServerPlayer player, final BlockState state) {
+        final PlayerPreference preference = preference(player);
         if (!preference.personalWhitelistEnabled) {
             return true;
         }
-        Identifier blockId = BuiltInRegistries.BLOCK.getKey(state.getBlock());
+        final Identifier blockId = BuiltInRegistries.BLOCK.getKey(state.getBlock());
         return blockId != BuiltInRegistries.BLOCK.getDefaultKey()
                 && preference.personalWhitelist.contains(blockId.toString());
     }
 
-    public static synchronized boolean setEnabled(ServerPlayer player, boolean enabled) {
+    public static synchronized boolean setEnabled(
+            final ServerPlayer player, final boolean enabled) {
         mutablePreference(player).enabled = enabled;
         return save();
     }
 
-    public static synchronized boolean setActivationMode(ServerPlayer player, ActivationMode mode) {
+    public static synchronized boolean setActivationMode(
+            final ServerPlayer player, final ActivationMode mode) {
         mutablePreference(player).activationMode = mode;
         return save();
     }
 
     public static synchronized boolean setPersonalWhitelistEnabled(
-            ServerPlayer player, boolean enabled) {
+            final ServerPlayer player, final boolean enabled) {
         mutablePreference(player).personalWhitelistEnabled = enabled;
         return save();
     }
 
     public static synchronized WhitelistAddResult addPersonalBlock(
-            ServerPlayer player, Block block) {
-        PlayerPreference preference = mutablePreference(player);
-        Identifier blockId = BuiltInRegistries.BLOCK.getKey(block);
+            final ServerPlayer player, final Block block) {
+        final PlayerPreference preference = mutablePreference(player);
+        final Identifier blockId = BuiltInRegistries.BLOCK.getKey(block);
         if (blockId == BuiltInRegistries.BLOCK.getDefaultKey()
                 || !VeinMinerConfigManager.getConfig()
                         .isBlockWhitelisted(block.defaultBlockState())) {
@@ -100,9 +103,9 @@ public final class VeinMinerPlayerSettings {
     }
 
     public static synchronized WhitelistRemoveResult removePersonalBlock(
-            ServerPlayer player, Block block) {
-        Identifier blockId = BuiltInRegistries.BLOCK.getKey(block);
-        boolean removed =
+            final ServerPlayer player, final Block block) {
+        final Identifier blockId = BuiltInRegistries.BLOCK.getKey(block);
+        final boolean removed =
                 blockId != BuiltInRegistries.BLOCK.getDefaultKey()
                         && mutablePreference(player).personalWhitelist.remove(blockId.toString());
         if (!removed) {
@@ -111,24 +114,24 @@ public final class VeinMinerPlayerSettings {
         return save() ? WhitelistRemoveResult.REMOVED : WhitelistRemoveResult.REMOVED_NOT_SAVED;
     }
 
-    public static synchronized boolean clearPersonalWhitelist(ServerPlayer player) {
-        PlayerPreference preference = mutablePreference(player);
+    public static synchronized boolean clearPersonalWhitelist(final ServerPlayer player) {
+        final PlayerPreference preference = mutablePreference(player);
         preference.personalWhitelist.clear();
         preference.personalWhitelistEnabled = true;
         return save();
     }
 
-    public static synchronized List<String> personalWhitelist(ServerPlayer player) {
-        List<String> entries = new ArrayList<>(preference(player).personalWhitelist);
+    public static synchronized List<String> personalWhitelist(final ServerPlayer player) {
+        final List<String> entries = new ArrayList<>(preference(player).personalWhitelist);
         entries.sort(String::compareTo);
         return List.copyOf(entries);
     }
 
-    private static PlayerPreference preference(ServerPlayer player) {
+    private static PlayerPreference preference(final ServerPlayer player) {
         return STORE.get(player.getUUID());
     }
 
-    private static PlayerPreference mutablePreference(ServerPlayer player) {
+    private static PlayerPreference mutablePreference(final ServerPlayer player) {
         return STORE.getOrCreate(player.getUUID());
     }
 
@@ -157,12 +160,12 @@ public final class VeinMinerPlayerSettings {
         private LinkedHashSet<String> personalWhitelist = new LinkedHashSet<>();
 
         private void normalize() {
-            if (personalWhitelist == null) {
-                personalWhitelist = new LinkedHashSet<>();
+            if (this.personalWhitelist == null) {
+                this.personalWhitelist = new LinkedHashSet<>();
             }
-            personalWhitelist.removeIf(id -> id == null || Identifier.tryParse(id) == null);
-            while (personalWhitelist.size() > MAX_PERSONAL_WHITELIST_SIZE) {
-                personalWhitelist.remove(personalWhitelist.getLast());
+            this.personalWhitelist.removeIf(id -> id == null || Identifier.tryParse(id) == null);
+            while (this.personalWhitelist.size() > MAX_PERSONAL_WHITELIST_SIZE) {
+                this.personalWhitelist.remove(this.personalWhitelist.getLast());
             }
         }
     }

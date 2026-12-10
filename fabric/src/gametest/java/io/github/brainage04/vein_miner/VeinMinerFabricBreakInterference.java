@@ -14,35 +14,35 @@ final class VeinMinerFabricBreakInterference implements BreakInterference {
 
     private VeinMinerFabricBreakInterference() {
         PlayerBlockBreakEvents.BEFORE.register(
-                (level, player, pos, state, blockEntity) -> interfere(pos));
+                (level, player, pos, state, blockEntity) -> this.interfere(pos));
     }
 
     @Override
-    public void refuseAt(BlockPos pos) {
-        stop();
-        refusedPos = pos;
+    public void refuseAt(final BlockPos pos) {
+        this.stop();
+        this.refusedPos = pos;
     }
 
     @Override
-    public void runBefore(BlockPos pos, Runnable action) {
-        stop();
-        actionPos = pos;
+    public void runBefore(final BlockPos pos, final Runnable action) {
+        this.stop();
+        this.actionPos = pos;
         this.action = action;
     }
 
     @Override
     public void stop() {
-        refusedPos = null;
-        actionPos = null;
-        action = null;
+        this.refusedPos = null;
+        this.actionPos = null;
+        this.action = null;
     }
 
-    private boolean interfere(BlockPos pos) {
-        if (action != null && pos.equals(actionPos)) {
-            Runnable pending = action;
-            action = null;
+    private boolean interfere(final BlockPos pos) {
+        if (this.action != null && pos.equals(this.actionPos)) {
+            final Runnable pending = this.action;
+            this.action = null;
             pending.run();
         }
-        return !pos.equals(refusedPos);
+        return !pos.equals(this.refusedPos);
     }
 }
