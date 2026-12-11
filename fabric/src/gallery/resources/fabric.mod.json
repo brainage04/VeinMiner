@@ -1,0 +1,12 @@
+{
+	"schemaVersion": 1,
+	"id": "vein_miner-gallery",
+	"version": "1.0.0",
+	"name": "VeinMiner Natural Gallery Capture",
+	"environment": "client",
+	"entrypoints": {
+		"fabric-client-gametest": [
+			"io.github.brainage04.vein_miner.VeinMinerNaturalGallery"
+		]
+	}
+}

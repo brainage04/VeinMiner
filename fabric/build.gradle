@@ -1,3 +1,6 @@
+import io.github.brainage04.minecraftmodconventions.gradle.production.ClientGameTestOptions
+import io.github.brainage04.minecraftmodconventions.gradle.production.ClientGameTestProductionRunTask
+
 plugins {
 	id 'info.solidsoft.pitest' version '1.19.0'
 }
@@ -48,4 +51,63 @@ tasks.named('pitest') {
 	// and VeinSearchTest does not need the Fabric loader.
 	def classpath = files(additionalClasspath.from.toList())
 	additionalClasspath.setFrom(classpath.filter { !it.name.startsWith('fabric-loader-junit') })
+}
+
+def galleryRunDir = layout.buildDirectory.dir('run/gallery')
+def galleryOutputDir = layout.buildDirectory.dir('gallery')
+
+def galleryGameTestJar = tasks.register('galleryGameTestJar', Jar) {
+	group = 'build'
+	description = 'Packages the standalone natural-world gallery capture suite.'
+	archiveClassifier.set('gallery')
+	from(sourceSets.named('recording').map { it.output })
+	from(file('src/gallery/resources'))
+	duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}
+
+def prepareGalleryRun = tasks.register('prepareGalleryRun') {
+	group = 'verification'
+	description = 'Writes showcase options and EULA for the natural-world gallery capture run.'
+	outputs.file(galleryRunDir.map { it.file('eula.txt') })
+	outputs.file(galleryRunDir.map { it.file('options.txt') })
+	doLast {
+		def runPath = galleryRunDir.get().asFile.toPath()
+		java.nio.file.Files.createDirectories(runPath)
+		java.nio.file.Files.writeString(runPath.resolve('eula.txt'), "eula=true\n")
+		def options = new LinkedHashMap(ClientGameTestOptions.options(
+				ClientGameTestOptions.Profile.SHOWCASE,
+				"",
+				true,
+				ClientGameTestOptions.DEFAULT_RECORDER_SCREEN,
+				false,
+				ClientGameTestOptions.DEFAULT_CAPTURE_FPS
+		))
+		options.put("renderDistance", "10")
+		options.put("renderClouds", "\"true\"")
+		options.put("biomeBlendRadius", "2")
+		options.put("entityDistanceScaling", "1.0")
+		options.put("mipmapLevels", "4")
+		def contents = options.collect { k, v -> "${k}:${v}" }.join("\n") + "\n"
+		java.nio.file.Files.writeString(runPath.resolve('options.txt'), contents)
+	}
+}
+
+tasks.register('captureGallery', ClientGameTestProductionRunTask) {
+	group = 'verification'
+	description = 'Captures natural-world 1920x1080 before/after gallery screenshots without recorder HUD overlays.'
+	dependsOn(galleryGameTestJar, prepareGalleryRun)
+	runDir.set(galleryRunDir)
+	mods.from(galleryGameTestJar.flatMap { it.archiveFile })
+	runtimeLibraries.from(configurations.named('productionGameTestRuntimeLibraries'))
+	includeRuntimeLibrariesInClasspath()
+	useXVFB.set(true)
+	silenceAudio.set(true)
+	jvmArgs.addAll(
+			'-Dfabric.client.gametest',
+			'-Dfabric.client.gametest.disableNetworkSynchronizer=true',
+			'-Dminecraftmodconventions.clientGameTest=true',
+			'-Dminecraftmodconventions.clientGameTestRecorder.inputOverlay=false',
+			"-Dvein_miner.gallery.outputDir=${galleryOutputDir.get().asFile.absolutePath}"
+	)
+	programArgs.addAll('--username', 'Alex')
 }
