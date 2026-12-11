@@ -95,8 +95,9 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
     private static final String DEFAULT_OUTPUT_DIR = "build/gallery";
     private static final String GALLERY_SEED = "8675309";
 
-    // ClientGameTestRecordingHud.HUD_ID is private in MinecraftModConventions; removing the element
-    // hides the top-right recording and performance panels for clean store gallery captures.
+    // ClientGameTestRecordingHud.HUD_ID (ClientGameTestRecordingHud.java:20) is private with no
+    // public hide API; removing the element hides the top-right recording and performance panels
+    // for clean store gallery captures.
     private static final Identifier RECORDING_HUD_ID =
             Identifier.fromNamespaceAndPath(
                     MinecraftModConventions.MOD_ID, "gametest_recording_feedback");
@@ -320,7 +321,6 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
                 "simulation-distance", Integer.toString(GALLERY_SIMULATION_DISTANCE));
         properties.setProperty("spawn-protection", "0");
         properties.setProperty("difficulty", "peaceful");
-        properties.setProperty("spawn-monsters", "false");
         properties.setProperty("max-players", Integer.toString(MAX_PLAYERS));
         properties.setProperty("max-tick-time", "-1");
         return properties;
@@ -439,7 +439,6 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
         snapClientCamera(context, scene.cameraYaw(), JUNGLE_CAMERA_PITCH_BEFORE);
         verifyBotEquipmentSynced(
                 context,
-                server,
                 List.of(
                         new SyncedItemCheck(bots.get(0).player().getId(), Items.DIAMOND_AXE),
                         new SyncedItemCheck(bots.get(1).player().getId(), Items.IRON_AXE),
@@ -660,7 +659,6 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
         snapClientCamera(context, scene.cameraYaw(), CAVE_CAMERA_PITCH);
         verifyBotEquipmentSynced(
                 context,
-                server,
                 List.of(
                         new SyncedItemCheck(bots.get(0).player().getId(), Items.DIAMOND_PICKAXE),
                         new SyncedItemCheck(bots.get(1).player().getId(), Items.IRON_AXE),
@@ -1068,19 +1066,6 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
                 && level.getBlockState(minCorner.east()).is(Blocks.JUNGLE_LOG)
                 && level.getBlockState(minCorner.south()).is(Blocks.JUNGLE_LOG)
                 && level.getBlockState(minCorner.east().south()).is(Blocks.JUNGLE_LOG);
-    }
-
-    private static boolean hasNaturalTrunkSoil(final ServerLevel level, final BlockPos minCorner) {
-        int soilCount = 0;
-        for (int dx = 0; dx <= 1; dx++) {
-            for (int dz = 0; dz <= 1; dz++) {
-                final BlockState below = level.getBlockState(minCorner.offset(dx, -1, dz));
-                if (below.is(BlockTags.DIRT)) {
-                    soilCount++;
-                }
-            }
-        }
-        return soilCount >= 3;
     }
 
     private static int measureTwoByTwoTrunkHeight(
@@ -2073,9 +2058,7 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
     }
 
     private static void verifyBotEquipmentSynced(
-            final ClientGameTestContext context,
-            final TestDedicatedServerContext server,
-            final List<SyncedItemCheck> checks) {
+            final ClientGameTestContext context, final List<SyncedItemCheck> checks) {
         context.waitFor(
                 client -> {
                     if (client.level == null) {
