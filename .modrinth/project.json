@@ -1,10 +1,15 @@
 {
-  "slug": "brainage-veinminer",
+  "slug": "brainage-vein-miner",
   "categories": [
     "utility"
   ],
   "additional_categories": [
     "game-mechanics"
   ],
-  "wiki_url": "https://github.com/brainage04/VeinMiner#readme"
+  "wiki_url": "https://github.com/brainage04/VeinMiner#readme",
+  "dependency_overrides": {
+    "brainagelib": {
+      "project_slug": "brainage-lib"
+    }
+  }
 }
