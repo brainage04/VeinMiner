@@ -1513,16 +1513,6 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
                 || specRightBackFloor == null) {
             return null;
         }
-        final Set<BlockPos> uniquePads =
-                Set.of(
-                        minerBeforeFloor,
-                        minerAfterFloor,
-                        specLeftFloor,
-                        specRightFrontFloor,
-                        specRightBackFloor);
-        if (uniquePads.size() < 5) {
-            return null;
-        }
 
         final int score =
                 openAirCount
@@ -1695,7 +1685,7 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
                         VeinMinerConfig.DEFAULT_MAX_ORE_BLOCKS + 1,
                         EnumAdjacencyMode.FACES_EDGES_CORNERS,
                         (cx, cz) -> true,
-                        pos -> level.getBlockState(pos).is(Blocks.DEEPSLATE_IRON_ORE));
+                        pos -> isIronOreFamily(level.getBlockState(pos)));
         require(
                 worldOreCluster.size() + 1 <= VeinMinerConfig.DEFAULT_MAX_ORE_BLOCKS,
                 "Combined iron ore cluster exceeded maxOreBlocks cap ("
@@ -1720,7 +1710,6 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
                 veinCenter,
                 originOre,
                 finalOreBlocks,
-                rawIronBlocks,
                 camPos,
                 cameraYaw,
                 minerBefore,
@@ -1728,11 +1717,16 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
                 spectatorPositions);
     }
 
+    private static boolean isIronOreFamily(final BlockState state) {
+        return state.is(Blocks.DEEPSLATE_IRON_ORE) || state.is(Blocks.IRON_ORE);
+    }
+
     private static boolean isSupportedByNonOreRock(
             final ServerLevel level, final BlockPos pos, final Set<BlockPos> oreSet) {
         for (Direction direction : Direction.values()) {
             final BlockPos adjacent = pos.relative(direction);
-            if (!oreSet.contains(adjacent) && isDeepCaveRock(level.getBlockState(adjacent))) {
+            if (!oreSet.contains(adjacent)
+                    && level.getBlockState(adjacent).is(BlockTags.BASE_STONE_OVERWORLD)) {
                 return true;
             }
         }
@@ -2244,7 +2238,6 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
             Vec3 veinCenter,
             BlockPos originOre,
             List<BlockPos> oreBlocks,
-            List<BlockPos> rawIronBlocks,
             Vec3 cameraPos,
             float cameraYaw,
             Vec3 minerBeforePos,
@@ -2301,16 +2294,24 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
                                 }
                             },
                             connection);
+            boolean placed = false;
             try {
                 server.getPlayerList()
                         .placeNewPlayer(
                                 connection,
                                 player,
                                 CommonListenerCookie.createInitial(profile, false));
+                placed = true;
                 player.connection.handleAcceptPlayerLoad(new ServerboundPlayerLoadedPacket());
                 player.setGameMode(GameType.SURVIVAL);
             } catch (RuntimeException exception) {
-                channel.close();
+                try {
+                    if (placed) {
+                        server.getPlayerList().remove(player);
+                    }
+                } finally {
+                    channel.close();
+                }
                 throw exception;
             }
             // ServerConnectionListener.tick() drives Connection.tick() -> ServerPlayer.doTick(),

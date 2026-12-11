@@ -75,13 +75,6 @@ def prepareGalleryRun = tasks.register('prepareGalleryRun') {
 		def runPath = galleryRunDir.get().asFile.toPath()
 		java.nio.file.Files.createDirectories(runPath)
 		java.nio.file.Files.writeString(runPath.resolve('eula.txt'), "eula=true\n")
-		def outPath = galleryOutputDir.get().asFile.toPath()
-		if (java.nio.file.Files.exists(outPath)) {
-			try (def stream = java.nio.file.Files.list(outPath)) {
-				stream.filter { it.toString().endsWith('.png') }
-						.forEach { java.nio.file.Files.deleteIfExists(it) }
-			}
-		}
 		def options = new LinkedHashMap(ClientGameTestOptions.options(
 				ClientGameTestOptions.Profile.SHOWCASE,
 				"",
@@ -105,6 +98,15 @@ tasks.register('captureGallery', ClientGameTestProductionRunTask) {
 	description = 'Captures natural-world 1920x1080 before/after gallery screenshots without recorder HUD overlays.'
 	dependsOn(galleryGameTestJar, prepareGalleryRun)
 	outputs.dir(galleryOutputDir)
+	doFirst {
+		def outPath = galleryOutputDir.get().asFile.toPath()
+		if (java.nio.file.Files.exists(outPath)) {
+			try (def stream = java.nio.file.Files.list(outPath)) {
+				stream.filter { it.toString().endsWith('.png') }
+						.forEach { java.nio.file.Files.deleteIfExists(it) }
+			}
+		}
+	}
 	runDir.set(galleryRunDir)
 	mods.from(galleryGameTestJar.flatMap { it.archiveFile })
 	runtimeLibraries.from(configurations.named('productionGameTestRuntimeLibraries'))
