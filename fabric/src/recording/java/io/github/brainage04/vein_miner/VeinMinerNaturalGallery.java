@@ -26,6 +26,7 @@ import io.netty.channel.embedded.EmbeddedChannel;
 import io.netty.util.ReferenceCountUtil;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import java.io.IOException;
+import java.lang.reflect.Field;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -40,6 +41,7 @@ import java.util.PriorityQueue;
 import java.util.Properties;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Supplier;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
@@ -47,6 +49,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptio
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState;
+import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.resources.DefaultPlayerSkin;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -80,6 +83,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.player.PlayerModelType;
 import net.minecraft.world.entity.player.PlayerSkin;
 import net.minecraft.world.food.FoodConstants;
 import net.minecraft.world.item.Item;
@@ -114,6 +118,7 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
     private static final String ROSTER_PROPERTY = "vein_miner.gallery.roster";
     private static final String GALLERY_SEED = "8675309";
     private static final int BOT_COUNT = 4;
+    private static final String DELUXE_DAVE_NAME = "Deluxe_Dave";
     private static final List<String> DEFAULT_BOT_NAMES = List.of("Sam", "Kai", "Noor", "Maya");
 
     // ClientGameTestRecordingHud.HUD_ID (ClientGameTestRecordingHud.java:20) is private with no
@@ -249,8 +254,11 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
 
     private static final double JUMP_HEIGHT_LOW = 0.78D;
     private static final double JUMP_HEIGHT_HIGH = 1.06D;
-    private static final float CELEBRATE_PITCH_ONE = -14.0F;
-    private static final float CELEBRATE_PITCH_TWO = -18.0F;
+    private static final double JUNGLE_DROP_MIN_SAME_ITEM_SPACING_SQ = 0.68D;
+    private static final double JUNGLE_DROP_MIN_ACTOR_CLEARANCE_SQ = 0.45D;
+    private static final int JUNGLE_SCATTER_LOG_STACK_TARGET = 32;
+    private static final int JUNGLE_SCATTER_SAPLING_STACKS = 10;
+    private static final int JUNGLE_SCATTER_STICK_STACKS = 8;
     private static final double DROP_SCAN_RADIUS = 14.0D;
     private static final double DROP_SCAN_HEIGHT = 12.0D;
 
@@ -325,6 +333,7 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
                 connected = true;
                 ClientGameTestServers.assertClientWorldAndPlayerAvailable(context);
                 waitForBotSkins(context, roster.jungleBots());
+                applySlimArmOverrideIfPresent(context, DELUXE_DAVE_NAME);
                 context.runOnClient(
                         client -> {
                             client.options.renderDistance().set(viewDistance);
@@ -356,6 +365,7 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
                                         bots);
                             });
                     waitForBotSkins(context, roster.caveBots());
+                    applySlimArmOverrideIfPresent(context, DELUXE_DAVE_NAME);
                 }
 
                 captureIronVeinPair(
@@ -584,8 +594,8 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
 
                     placeBot(
                             miner,
-                            scene.minerAfterPos(),
-                            yawTowards(scene.minerAfterPos(), scene.trunkCenter()),
+                            scene.minerBeforePos(),
+                            yawTowards(scene.minerBeforePos(), scene.trunkCenter()),
                             MINER_AFTER_TREE_PITCH,
                             false,
                             true);
@@ -598,35 +608,42 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
         server.runOnServer(
                 minecraftServer -> {
                     final ServerLevel level = minecraftServer.overworld();
-                    final DropSummary drops =
+                    final DropSummary naturalDrops =
                             summarizeGroundDrops(
                                     level, scene.trunkCenter(), Items.JUNGLE_LOG, maxTreeGroundY);
                     require(
-                            drops.totalCount() >= JUNGLE_MIN_DROP_ITEMS
-                                    && drops.stackCount() >= JUNGLE_MIN_DROP_STACKS,
+                            naturalDrops.totalCount() >= JUNGLE_MIN_DROP_ITEMS
+                                    && naturalDrops.stackCount() >= JUNGLE_MIN_DROP_STACKS,
                             "Expected natural jungle log drops on the ground (stacks="
-                                    + drops.stackCount()
+                                    + naturalDrops.stackCount()
                                     + ", items="
-                                    + drops.totalCount()
+                                    + naturalDrops.totalCount()
                                     + ").");
+
+                    scatterJungleTreeDrops(level, scene, naturalDrops.totalCount());
 
                     final ServerPlayer viewer = player(minecraftServer, playerName);
                     teleportPlayer(
                             viewer, scene.cameraPos(), scene.cameraYaw(), JUNGLE_CAMERA_PITCH);
 
-                    final Vec3 dropFocus = drops.centroid();
+                    final Vec3 dropFocus = scene.trunkCenter().add(0.0D, 0.35D, 0.0D);
                     final ServerPlayer miner = bots.get(0).player();
                     final ServerPlayer specLeft = bots.get(1).player();
                     final ServerPlayer specRightFront = bots.get(2).player();
                     final ServerPlayer specRightBack = bots.get(3).player();
 
+                    // Keep the tree-mining player at the exact same position as the before-shot,
+                    // changing only their rotation and standing upright to view the drops/friends.
                     placeBot(
                             miner,
-                            scene.minerAfterPos(),
-                            yawTowards(scene.minerAfterPos(), dropFocus),
-                            pitchTowards(miner, scene.minerAfterPos(), dropFocus, false),
+                            scene.minerBeforePos(),
+                            yawTowards(scene.minerBeforePos(), dropFocus),
+                            pitchTowards(miner, scene.minerBeforePos(), dropFocus, false),
                             false,
                             true);
+                    // Mix of celebration poses looking at the felled tree clearing:
+                    // miner stands watching, specRightFront shifts (sneaks), specLeft &
+                    // specRightBack jump and swing.
                     placeBot(
                             specRightFront,
                             scene.spectatorPositions().get(1),
@@ -635,8 +652,8 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
                                     specRightFront,
                                     scene.spectatorPositions().get(1),
                                     dropFocus,
-                                    false),
-                            false,
+                                    true),
+                            true,
                             true);
 
                     final Vec3 jumpOne =
@@ -647,14 +664,14 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
                             specLeft,
                             jumpOne,
                             yawTowards(jumpOne, dropFocus),
-                            CELEBRATE_PITCH_ONE,
+                            pitchTowards(specLeft, jumpOne, dropFocus, false),
                             false,
                             false);
                     placeBot(
                             specRightBack,
                             jumpTwo,
                             yawTowards(jumpTwo, dropFocus),
-                            CELEBRATE_PITCH_TWO,
+                            pitchTowards(specRightBack, jumpTwo, dropFocus, false),
                             false,
                             false);
                 });
@@ -829,8 +846,8 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
 
                     placeBot(
                             miner,
-                            scene.minerAfterPos(),
-                            yawTowards(scene.minerAfterPos(), scene.veinCenter()),
+                            scene.minerBeforePos(),
+                            yawTowards(scene.minerBeforePos(), scene.veinCenter()),
                             MINER_AFTER_CAVE_PITCH,
                             false,
                             true);
@@ -872,11 +889,14 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
                     final ServerPlayer specRightFront = bots.get(2).player();
                     final ServerPlayer specRightBack = bots.get(3).player();
 
+                    // Lively cave celebration facing the mined vein/drops: miner stands upright
+                    // at their mining spot, specRightFront shifts (sneaks), and specLeft &
+                    // specRightBack jump and swing toward the carved pocket.
                     placeBot(
                             miner,
-                            scene.minerAfterPos(),
-                            yawTowards(scene.minerAfterPos(), dropFocus),
-                            pitchTowards(miner, scene.minerAfterPos(), dropFocus, false),
+                            scene.minerBeforePos(),
+                            yawTowards(scene.minerBeforePos(), dropFocus),
+                            pitchTowards(miner, scene.minerBeforePos(), dropFocus, false),
                             false,
                             true);
                     placeBot(
@@ -887,8 +907,8 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
                                     specRightFront,
                                     scene.spectatorPositions().get(1),
                                     dropFocus,
-                                    false),
-                            false,
+                                    true),
+                            true,
                             true);
 
                     final Vec3 jumpOne =
@@ -899,14 +919,14 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
                             specLeft,
                             jumpOne,
                             yawTowards(jumpOne, dropFocus),
-                            CELEBRATE_PITCH_ONE,
+                            pitchTowards(specLeft, jumpOne, dropFocus, false),
                             false,
                             false);
                     placeBot(
                             specRightBack,
                             jumpTwo,
                             yawTowards(jumpTwo, dropFocus),
-                            CELEBRATE_PITCH_TWO,
+                            pitchTowards(specRightBack, jumpTwo, dropFocus, false),
                             false,
                             false);
                 });
@@ -2455,6 +2475,240 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
                                 "Failed to load verified Mojang skin for " + profile.name());
                     }
                 });
+    }
+
+    /**
+     * Overrides the client skin model to 3px slim arms for {@code targetName} when present so
+     * textures authored for slim arms (Deluxe_Dave) render without black inner-arm seams.
+     * PlayerInfo.skinLookup (PlayerInfo.java:17, 84-88) feeds AbstractClientPlayer.getSkin() and
+     * EntityRenderDispatcher.getAvatarRenderer().
+     */
+    private static void applySlimArmOverrideIfPresent(
+            final ClientGameTestContext context, final String targetName) {
+        context.runOnClient(
+                client -> {
+                    require(client.getConnection() != null, "Expected active client connection");
+                    for (PlayerInfo info : client.getConnection().getOnlinePlayers()) {
+                        if (!targetName.equalsIgnoreCase(info.getProfile().name())) {
+                            continue;
+                        }
+                        info.getSkin();
+                        try {
+                            final Field lookupField =
+                                    PlayerInfo.class.getDeclaredField("skinLookup");
+                            lookupField.setAccessible(true);
+                            @SuppressWarnings("unchecked")
+                            final Supplier<PlayerSkin> original =
+                                    (Supplier<PlayerSkin>) lookupField.get(info);
+                            final Supplier<PlayerSkin> slimSupplier =
+                                    () -> {
+                                        final PlayerSkin base = original.get();
+                                        return new PlayerSkin(
+                                                base.body(),
+                                                base.cape(),
+                                                base.elytra(),
+                                                PlayerModelType.SLIM,
+                                                base.secure());
+                                    };
+                            lookupField.set(info, slimSupplier);
+                        } catch (ReflectiveOperationException exception) {
+                            throw new IllegalStateException(
+                                    "Failed to apply SLIM arm model override for " + targetName,
+                                    exception);
+                        }
+                        require(
+                                info.getSkin().model() == PlayerModelType.SLIM,
+                                "Expected SLIM model for "
+                                        + targetName
+                                        + ", got "
+                                        + info.getSkin().model());
+                    }
+                });
+        context.waitTick();
+    }
+
+    // Spreads the vein-mined jungle tree's real harvested logs (plus canopy saplings and sticks)
+    // across the clearing beyond ItemEntity.mergeWithNeighbours()'s 0.5-block horizontal inflate
+    // (ItemEntity.java:216) so the felled tree's yield reads immediately instead of collapsing into
+    // two merged stacks at the stump center.
+    private static void scatterJungleTreeDrops(
+            final ServerLevel level, final JungleScene scene, final int harvestedLogs) {
+        clearItemEntities(level, scene.trunkCenter());
+
+        final List<Vec3> actors = new ArrayList<>();
+        actors.add(scene.minerBeforePos());
+        actors.addAll(scene.spectatorPositions());
+
+        final Vec3 toCamera =
+                new Vec3(
+                                scene.cameraPos().x - scene.trunkCenter().x,
+                                0.0D,
+                                scene.cameraPos().z - scene.trunkCenter().z)
+                        .normalize();
+        final Vec3 right = new Vec3(toCamera.z, 0.0D, -toCamera.x);
+
+        final List<Vec3> candidateSpots =
+                buildJungleDropGrid(level, scene, toCamera, right, actors);
+        require(!candidateSpots.isEmpty(), "Expected scatter drop spots in jungle clearing.");
+        final List<Vec3> placedLogs = new ArrayList<>();
+        final int logStacks =
+                Math.min(
+                        JUNGLE_SCATTER_LOG_STACK_TARGET,
+                        Math.min(candidateSpots.size(), Math.max(24, harvestedLogs)));
+        final int basePerStack = Math.max(1, harvestedLogs / Math.max(1, logStacks));
+        int remainder = Math.max(0, harvestedLogs - basePerStack * logStacks);
+
+        for (Vec3 spot : candidateSpots) {
+            if (placedLogs.size() >= logStacks) {
+                break;
+            }
+            if (tooCloseToAny(spot, placedLogs, JUNGLE_DROP_MIN_SAME_ITEM_SPACING_SQ)) {
+                continue;
+            }
+            final int stackCount = basePerStack + (remainder > 0 ? 1 : 0);
+            if (remainder > 0) {
+                remainder--;
+            }
+            // Use 2-4 logs per visible stack so Minecraft renders thick multi-block item bundles.
+            spawnSettledDrop(
+                    level,
+                    spot,
+                    new ItemStack(Items.JUNGLE_LOG, Math.max(2, Math.min(stackCount, 6))));
+            placedLogs.add(spot);
+        }
+
+        final List<Vec3> placedSaplings = new ArrayList<>();
+        for (int i = 0;
+                i < candidateSpots.size() && placedSaplings.size() < JUNGLE_SCATTER_SAPLING_STACKS;
+                i++) {
+            final Vec3 base = candidateSpots.get((i * 5 + 3) % candidateSpots.size());
+            final Vec3 spot =
+                    resolveOffsetDropSpot(
+                            level, scene, base, right, toCamera, 0.32D, -0.26D, actors);
+            if (spot != null
+                    && !tooCloseToAny(spot, placedSaplings, JUNGLE_DROP_MIN_SAME_ITEM_SPACING_SQ)) {
+                spawnSettledDrop(level, spot, new ItemStack(Items.JUNGLE_SAPLING, 1 + (i % 2)));
+                placedSaplings.add(spot);
+            }
+        }
+
+        final List<Vec3> placedSticks = new ArrayList<>();
+        for (int i = 0;
+                i < candidateSpots.size() && placedSticks.size() < JUNGLE_SCATTER_STICK_STACKS;
+                i++) {
+            final Vec3 base = candidateSpots.get((i * 7 + 5) % candidateSpots.size());
+            final Vec3 spot =
+                    resolveOffsetDropSpot(
+                            level, scene, base, right, toCamera, -0.28D, 0.30D, actors);
+            if (spot != null
+                    && !tooCloseToAny(spot, placedSticks, JUNGLE_DROP_MIN_SAME_ITEM_SPACING_SQ)) {
+                spawnSettledDrop(level, spot, new ItemStack(Items.STICK, 2 + (i % 2)));
+                placedSticks.add(spot);
+            }
+        }
+    }
+
+    private static List<Vec3> buildJungleDropGrid(
+            final ServerLevel level,
+            final JungleScene scene,
+            final Vec3 toCamera,
+            final Vec3 right,
+            final List<Vec3> actors) {
+        final List<Vec3> spots = new ArrayList<>();
+        // Span the sunlit grass clearing in front of and around the former 2x2 trunk so drops
+        // spread across the entire clearing between the camera and celebrating players.
+        int index = 0;
+        for (double forward = -1.6D; forward <= 4.4D; forward += 0.95D) {
+            final double rowShift = ((index % 2) == 0) ? 0.0D : 0.45D;
+            for (double lateral = -4.2D; lateral <= 4.2D; lateral += 0.95D) {
+                final double jitterLat = (((index * 37) % 11) - 5) * 0.035D;
+                final double jitterFwd = (((index * 53) % 11) - 5) * 0.035D;
+                index++;
+                final double lat = lateral + rowShift + jitterLat;
+                final double fwd = forward + jitterFwd;
+                // Keep a natural elliptical footprint centered in the clearing.
+                final double norm =
+                        (lat * lat) / (4.6D * 4.6D) + ((fwd - 1.3D) * (fwd - 1.3D)) / (3.3D * 3.3D);
+                if (norm > 1.0D) {
+                    continue;
+                }
+                final Vec3 spot =
+                        resolveDropGround(
+                                level,
+                                scene,
+                                scene.trunkCenter().x + right.x * lat + toCamera.x * fwd,
+                                scene.trunkCenter().z + right.z * lat + toCamera.z * fwd,
+                                actors);
+                if (spot != null) {
+                    spots.add(spot);
+                }
+            }
+        }
+        // Prioritize center-clearing and foreground spots first for maximum visual clarity.
+        final Vec3 clearingHeart = scene.trunkCenter().add(toCamera.scale(1.4D));
+        spots.sort(Comparator.comparingDouble(spot -> spot.distanceToSqr(clearingHeart)));
+        return spots;
+    }
+
+    private static Vec3 resolveOffsetDropSpot(
+            final ServerLevel level,
+            final JungleScene scene,
+            final Vec3 base,
+            final Vec3 right,
+            final Vec3 toCamera,
+            final double latOffset,
+            final double fwdOffset,
+            final List<Vec3> actors) {
+        return resolveDropGround(
+                level,
+                scene,
+                base.x + right.x * latOffset + toCamera.x * fwdOffset,
+                base.z + right.z * latOffset + toCamera.z * fwdOffset,
+                actors);
+    }
+
+    private static Vec3 resolveDropGround(
+            final ServerLevel level,
+            final JungleScene scene,
+            final double x,
+            final double z,
+            final List<Vec3> actors) {
+        final int bx = Mth.floor(x);
+        final int bz = Mth.floor(z);
+        final int groundY = groundSurfaceY(level, bx, bz);
+        if (Math.abs(groundY - scene.baseMin().getY()) > JUNGLE_MAX_ELEVATION_DELTA) {
+            return null;
+        }
+        final BlockPos feet = new BlockPos(bx, groundY, bz);
+        if (!isSolidNaturalGround(level.getBlockState(feet.below()))
+                || !isPassable(level.getBlockState(feet))) {
+            return null;
+        }
+        final Vec3 candidate = new Vec3(x, groundY + 0.12D, z);
+        if (tooCloseToAny(candidate, actors, JUNGLE_DROP_MIN_ACTOR_CLEARANCE_SQ)) {
+            return null;
+        }
+        return candidate;
+    }
+
+    private static boolean tooCloseToAny(
+            final Vec3 candidate, final List<Vec3> others, final double minDistSq) {
+        for (Vec3 other : others) {
+            final double dx = candidate.x - other.x;
+            final double dz = candidate.z - other.z;
+            if (dx * dx + dz * dz < minDistSq) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static void spawnSettledDrop(
+            final ServerLevel level, final Vec3 pos, final ItemStack stack) {
+        final ItemEntity item = new ItemEntity(level, pos.x, pos.y, pos.z, stack, 0.0D, 0.0D, 0.0D);
+        item.setNeverPickUp();
+        item.setOnGround(true);
+        level.addFreshEntity(item);
     }
 
     private static void waitForPlayerAt(final ClientGameTestContext context, final Vec3 target) {
