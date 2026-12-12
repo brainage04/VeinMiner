@@ -1,7 +1,12 @@
 package io.github.brainage04.vein_miner;
 
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import com.mojang.authlib.GameProfile;
 import com.mojang.datafixers.util.Pair;
+import com.mojang.serialization.DataResult;
+import com.mojang.serialization.JsonOps;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestCommands;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestServers;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestWaits;
@@ -18,12 +23,17 @@ import io.netty.channel.ChannelPromise;
 import io.netty.channel.embedded.EmbeddedChannel;
 import io.netty.util.ReferenceCountUtil;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.PriorityQueue;
 import java.util.Properties;
 import java.util.Set;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
@@ -54,9 +64,12 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.util.ExtraCodecs;
 import net.minecraft.util.Mth;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Avatar;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -93,7 +106,10 @@ import net.minecraft.world.phys.Vec3;
 public final class VeinMinerNaturalGallery implements FabricClientGameTest {
     private static final String OUTPUT_DIR_PROPERTY = "vein_miner.gallery.outputDir";
     private static final String VIEW_DISTANCE_PROPERTY = "vein_miner.gallery.viewDistance";
+    private static final String ROSTER_PROPERTY = "vein_miner.gallery.roster";
     private static final String GALLERY_SEED = "8675309";
+    private static final int BOT_COUNT = 4;
+    private static final List<String> DEFAULT_BOT_NAMES = List.of("Sam", "Kai", "Noor", "Maya");
 
     // ClientGameTestRecordingHud.HUD_ID (ClientGameTestRecordingHud.java:20) is private with no
     // public hide API; removing the element hides the top-right recording and performance panels
@@ -112,6 +128,7 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
     private static final int RENDER_STABLE_TICKS = 10;
     private static final int RENDER_WAIT_TIMEOUT_TICKS = 500;
     private static final int SYNC_TIMEOUT_TICKS = 120;
+    private static final int SKIN_LOAD_TIMEOUT_TICKS = 200;
     private static final int DROP_LAND_TIMEOUT_TICKS = 80;
     private static final int SETTLE_TICKS = 6;
     private static final int LIGHT_SETTLE_TICKS = 10;
@@ -120,28 +137,51 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
     private static final int CAVE_DROP_SETTLE_TICKS = 45;
     private static final int MAX_PLAYERS = 8;
     private static final int MORNING_TIME = 3400;
-    private static final int VIEWER_XP_LEVEL = 24;
-    private static final float VIEWER_XP_PROGRESS = 0.65F;
+    private static final int ABSORPTION_DURATION_TICKS = 2400;
     private static final int MINING_CRACK_STAGE = 6;
     private static final int CLEAR_CRACK_STAGE = -1;
 
     private static final int EFFICIENCY_LEVEL = 5;
+    private static final int SHARPNESS_LEVEL = 4;
     private static final int UNBREAKING_LEVEL = 3;
 
-    private static final int TORCH_STACK_COUNT = 48;
-    private static final int STEAK_STACK_COUNT = 24;
-    private static final int COBBLE_STACK_COUNT = 54;
-    private static final int PLANKS_STACK_COUNT = 32;
+    private static final int JUNGLE_VIEWER_XP_LEVEL = 14;
+    private static final float JUNGLE_VIEWER_XP_PROGRESS = 0.42F;
+    private static final float JUNGLE_VIEWER_HEALTH = 18.0F;
+    private static final int JUNGLE_VIEWER_FOOD = 17;
+    private static final int JUNGLE_STEAK_COUNT = 19;
+    private static final int JUNGLE_GAPPLE_COUNT = 3;
+    private static final int JUNGLE_COBBLE_COUNT = 43;
+    private static final int JUNGLE_ARROW_COUNT = 28;
+    private static final int JUNGLE_TORCH_COUNT = 37;
+    private static final int JUNGLE_PLANKS_COUNT = 24;
+    private static final int JUNGLE_SWORD_DAMAGE = 42;
+    private static final int JUNGLE_AXE_DAMAGE = 29;
+    private static final int JUNGLE_SHOVEL_DAMAGE = 15;
+    private static final int JUNGLE_PICKAXE_DAMAGE = 61;
+
+    private static final int CAVE_VIEWER_XP_LEVEL = 31;
+    private static final float CAVE_VIEWER_XP_PROGRESS = 0.76F;
+    private static final float CAVE_VIEWER_HEALTH = 20.0F;
+    private static final int CAVE_VIEWER_FOOD = 19;
+    private static final int CAVE_CARROT_COUNT = 34;
+    private static final int CAVE_GAPPLE_COUNT = 7;
+    private static final int CAVE_DEEPSLATE_COUNT = 52;
+    private static final int CAVE_ARROW_COUNT = 51;
+    private static final int CAVE_TORCH_COUNT = 46;
+    private static final int CAVE_SWORD_DAMAGE = 88;
+    private static final int CAVE_PICKAXE_DAMAGE = 143;
 
     private static final int SLOT_SWORD = 0;
-    private static final int SLOT_PICKAXE = 1;
-    private static final int SLOT_AXE = 2;
-    private static final int SLOT_TORCH = 3;
-    private static final int SLOT_STEAK = 4;
-    private static final int SLOT_COBBLE = 5;
-    private static final int SLOT_PLANKS = 6;
-    private static final int SLOT_WATER = 7;
-    private static final int SLOT_EMPTY = 8;
+    private static final int SLOT_AXE_OR_ROD = 1;
+    private static final int SLOT_SHOVEL_OR_BOW = 2;
+    private static final int SLOT_PICKAXE = 3;
+    private static final int SLOT_REGULAR_FOOD = 4;
+    private static final int SLOT_GOLDEN_APPLE = 5;
+    private static final int SLOT_LAVA = 6;
+    private static final int SLOT_BLOCKS = 7;
+    private static final int SLOT_WATER = 8;
+    private static final int BACKPACK_SLOT_FIRST = 9;
 
     private static final double HALF_BLOCK = 0.5D;
     private static final double QUARTER_BLOCK = 0.25D;
@@ -169,15 +209,14 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
     private static final int CANOPY_PROTECT_RADIUS_SQ = 81;
     private static final int STUMP_CLEAR_RADIUS = 5;
     private static final int STUMP_CLEAR_RADIUS_SQ = 27;
-    private static final float JUNGLE_CAMERA_PITCH_BEFORE = -5.5F;
-    private static final float JUNGLE_CAMERA_PITCH_AFTER = -3.0F;
+    private static final float JUNGLE_CAMERA_PITCH = -5.0F;
     private static final float MINER_AFTER_TREE_PITCH = 38.0F;
     private static final double JUNGLE_LOOK_UP_HEIGHT = 13.0D;
     private static final double TREE_GROUND_MARGIN = 2.5D;
     private static final int JUNGLE_MIN_DROP_ITEMS = 40;
     private static final int JUNGLE_MIN_DROP_STACKS = 6;
 
-    private static final int CAVE_SCAN_RADIUS = 144;
+    private static final int CAVE_SCAN_RADIUS = 160;
     private static final int CAVE_SCAN_STEP = 6;
     private static final int CAVE_MIN_Y = -46;
     private static final int CAVE_MAX_Y = -14;
@@ -191,11 +230,12 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
     private static final int CAVE_MIN_SOLID_WALL = 160;
     private static final int CAVE_MIN_EXPOSED_FACE = 28;
     private static final int CAVE_MIN_FLOOR_SUPPORT = 30;
-    private static final int CAVE_TARGET_ORE_COUNT = 104;
-    private static final int CAVE_TARGET_RAW_BLOCKS = 5;
-    private static final int CAVE_MIN_ORE_COUNT = 65;
-    private static final int CAVE_MIN_RAW_IRON_ITEMS = 45;
-    private static final double RAW_IRON_MIN_SPACING_SQ = 6.0D;
+    private static final int CAVE_TARGET_ORE_COUNT = 48;
+    private static final int CAVE_TARGET_RAW_BLOCKS = 4;
+    private static final int CAVE_MIN_ORE_COUNT = 34;
+    private static final int CAVE_MIN_RAW_IRON_ITEMS = 28;
+    private static final int CAVE_MIN_RAW_IRON_BLOCKS = 3;
+    private static final double RAW_IRON_MIN_SPACING_SQ = 7.0D;
     private static final float CAVE_CAMERA_PITCH = -3.0F;
     private static final float MINER_AFTER_CAVE_PITCH = 32.0F;
     private static final double CAVE_GROUND_MARGIN = 3.5D;
@@ -221,6 +261,7 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
         final Path outputDir = Path.of(requireProperty(OUTPUT_DIR_PROPERTY));
         final int viewDistance = parsePositiveIntProperty(VIEW_DISTANCE_PROPERTY);
         final int chunkWindowRadius = Math.max(1, viewDistance - CHUNK_WINDOW_MARGIN);
+        final List<GameProfile> botProfiles = loadBotProfiles();
         final String playerName = context.computeOnClient(client -> client.getUser().getName());
 
         context.runOnClient(
@@ -267,12 +308,11 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
                                             level.dimension(),
                                             BlockPos.containing(jungle.cameraPos()),
                                             jungle.cameraYaw(),
-                                            JUNGLE_CAMERA_PITCH_BEFORE));
+                                            JUNGLE_CAMERA_PITCH));
 
-                            bots.add(GalleryBot.join(minecraftServer, level, "Sam"));
-                            bots.add(GalleryBot.join(minecraftServer, level, "Kai"));
-                            bots.add(GalleryBot.join(minecraftServer, level, "Noor"));
-                            bots.add(GalleryBot.join(minecraftServer, level, "Maya"));
+                            for (GameProfile profile : botProfiles) {
+                                bots.add(GalleryBot.join(minecraftServer, level, profile));
+                            }
                             for (GalleryBot bot : bots) {
                                 VeinMinerPlayerSettings.setEnabled(bot.player(), true);
                                 VeinMinerPlayerSettings.setActivationMode(
@@ -286,6 +326,7 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
                         context, server, "VeinMiner Natural Gallery");
                 connected = true;
                 ClientGameTestServers.assertClientWorldAndPlayerAvailable(context);
+                waitForBotSkins(context, botProfiles);
                 context.runOnClient(
                         client -> {
                             client.options.renderDistance().set(viewDistance);
@@ -368,6 +409,8 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
         server.getGameRules().set(GameRules.SPAWN_MOBS, false, server);
         server.getGameRules().set(GameRules.SHOW_ADVANCEMENT_MESSAGES, false, server);
         server.getGameRules().set(GameRules.RESPAWN_RADIUS, 0, server);
+        server.getGameRules().set(GameRules.LOCATOR_BAR, false, server);
+        server.getGameRules().set(GameRules.NATURAL_HEALTH_REGENERATION, false, server);
     }
 
     private static void configureVeinMinerDefaults() {
@@ -407,12 +450,9 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
                     clearItemEntities(level, scene.trunkCenter());
 
                     viewer.setGameMode(GameType.SURVIVAL);
-                    equipViewer(viewer, minecraftServer);
+                    equipViewer(viewer, minecraftServer, EnumPlaythrough.JUNGLE_TREE);
                     teleportPlayer(
-                            viewer,
-                            scene.cameraPos(),
-                            scene.cameraYaw(),
-                            JUNGLE_CAMERA_PITCH_BEFORE);
+                            viewer, scene.cameraPos(), scene.cameraYaw(), JUNGLE_CAMERA_PITCH);
 
                     final ServerPlayer miner = bots.get(0).player();
                     final ServerPlayer specLeft = bots.get(1).player();
@@ -420,10 +460,13 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
                     final ServerPlayer specRightBack = bots.get(3).player();
 
                     equipMiner(
-                            miner, enchantedTool(minecraftServer, Items.DIAMOND_AXE), Items.TORCH);
-                    equipSpectator(specLeft, EnumSpectatorKit.IRON_EXPLORER);
-                    equipSpectator(specRightFront, EnumSpectatorKit.DIAMOND_SCOUT);
-                    equipSpectator(specRightBack, EnumSpectatorKit.FOREST_RANGER);
+                            miner,
+                            enchantedTool(minecraftServer, Items.DIAMOND_AXE),
+                            Items.SHIELD,
+                            EnumMinerKit.JUNGLE_LUMBERJACK);
+                    equipSpectator(specLeft, EnumSpectatorKit.IRON_SHIELD_SCOUT);
+                    equipSpectator(specRightFront, EnumSpectatorKit.DIAMOND_EXPLORER);
+                    equipSpectator(specRightBack, EnumSpectatorKit.DIAMOND_FIGHTER);
 
                     placeBot(
                             miner,
@@ -471,7 +514,7 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
                 });
 
         waitForPlayerAt(context, scene.cameraPos());
-        snapClientCamera(context, scene.cameraYaw(), JUNGLE_CAMERA_PITCH_BEFORE);
+        snapClientCamera(context, scene.cameraYaw(), JUNGLE_CAMERA_PITCH, SLOT_AXE_OR_ROD);
         verifyBotEquipmentSynced(
                 context,
                 List.of(
@@ -555,10 +598,7 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
 
                     final ServerPlayer viewer = player(minecraftServer, playerName);
                     teleportPlayer(
-                            viewer,
-                            scene.cameraPos(),
-                            scene.cameraYaw(),
-                            JUNGLE_CAMERA_PITCH_AFTER);
+                            viewer, scene.cameraPos(), scene.cameraYaw(), JUNGLE_CAMERA_PITCH);
 
                     final Vec3 dropFocus = drops.centroid();
                     final ServerPlayer miner = bots.get(0).player();
@@ -605,7 +645,7 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
                             false);
                 });
 
-        snapClientCamera(context, scene.cameraYaw(), JUNGLE_CAMERA_PITCH_AFTER);
+        snapClientCamera(context, scene.cameraYaw(), JUNGLE_CAMERA_PITCH, SLOT_AXE_OR_ROD);
         context.waitTicks(SETTLE_TICKS);
         server.runOnServer(
                 minecraftServer -> {
@@ -617,6 +657,7 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
                             .swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, true);
                 });
         context.waitTicks(MID_SWING_TICKS);
+        snapClientCamera(context, scene.cameraYaw(), JUNGLE_CAMERA_PITCH, SLOT_AXE_OR_ROD);
         clearHudNoise(context);
         captureShot(context, outputDir, SHOT_TREE_AFTER);
     }
@@ -639,7 +680,7 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
                     clearItemEntities(level, scene.veinCenter());
 
                     viewer.setGameMode(GameType.SURVIVAL);
-                    equipViewer(viewer, minecraftServer);
+                    equipViewer(viewer, minecraftServer, EnumPlaythrough.DEEP_IRON_VEIN);
                     teleportPlayer(viewer, scene.cameraPos(), scene.cameraYaw(), CAVE_CAMERA_PITCH);
 
                     final ServerPlayer miner = bots.get(0).player();
@@ -650,10 +691,11 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
                     equipMiner(
                             miner,
                             enchantedTool(minecraftServer, Items.DIAMOND_PICKAXE),
-                            Items.TORCH);
-                    equipSpectator(specLeft, EnumSpectatorKit.IRON_EXPLORER);
-                    equipSpectator(specRightFront, EnumSpectatorKit.DIAMOND_SCOUT);
-                    equipSpectator(specRightBack, EnumSpectatorKit.CAVE_MINER);
+                            Items.TORCH,
+                            EnumMinerKit.CAVE_DELVER);
+                    equipSpectator(specLeft, EnumSpectatorKit.IRON_SHIELD_GUARD);
+                    equipSpectator(specRightFront, EnumSpectatorKit.DIAMOND_EXPLORER);
+                    equipSpectator(specRightBack, EnumSpectatorKit.CAVE_SHIELD_MINER);
 
                     placeBot(
                             miner,
@@ -701,12 +743,12 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
                 });
 
         waitForPlayerAt(context, scene.cameraPos());
-        snapClientCamera(context, scene.cameraYaw(), CAVE_CAMERA_PITCH);
+        snapClientCamera(context, scene.cameraYaw(), CAVE_CAMERA_PITCH, SLOT_PICKAXE);
         verifyBotEquipmentSynced(
                 context,
                 List.of(
                         new SyncedItemCheck(bots.get(0).player().getId(), Items.DIAMOND_PICKAXE),
-                        new SyncedItemCheck(bots.get(1).player().getId(), Items.IRON_AXE),
+                        new SyncedItemCheck(bots.get(1).player().getId(), Items.IRON_SWORD),
                         new SyncedItemCheck(bots.get(2).player().getId(), Items.DIAMOND_PICKAXE),
                         new SyncedItemCheck(bots.get(3).player().getId(), Items.IRON_PICKAXE)));
         waitForSceneReady(context, chunkWindowRadius);
@@ -756,6 +798,20 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
                                     + remainingOre
                                     + " remained.");
 
+                    int remainingRawBlocks = 0;
+                    for (BlockPos rawPos : scene.rawIronBlocks()) {
+                        if (level.getBlockState(rawPos).is(Blocks.RAW_IRON_BLOCK)) {
+                            remainingRawBlocks++;
+                        }
+                    }
+                    require(
+                            remainingRawBlocks == 0,
+                            "Expected VeinMiner to clear all "
+                                    + scene.rawIronBlocks().size()
+                                    + " connected raw iron blocks alongside iron ore, but "
+                                    + remainingRawBlocks
+                                    + " remained.");
+
                     placeBot(
                             miner,
                             scene.minerAfterPos(),
@@ -775,11 +831,25 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
                     final DropSummary rawIronDrops =
                             summarizeGroundDrops(
                                     level, scene.veinCenter(), Items.RAW_IRON, maxCaveGroundY);
+                    final DropSummary rawIronBlockDrops =
+                            summarizeGroundDrops(
+                                    level,
+                                    scene.veinCenter(),
+                                    Items.RAW_IRON_BLOCK,
+                                    maxCaveGroundY);
                     require(
                             rawIronDrops.totalCount() >= CAVE_MIN_RAW_IRON_ITEMS,
                             "Expected natural raw iron drops on the cave floor (items="
                                     + rawIronDrops.totalCount()
                                     + ").");
+                    require(
+                            rawIronBlockDrops.totalCount() >= CAVE_MIN_RAW_IRON_BLOCKS,
+                            "Expected raw iron block drops on the cave floor (items="
+                                    + rawIronBlockDrops.totalCount()
+                                    + ").");
+
+                    final ServerPlayer viewer = player(minecraftServer, playerName);
+                    teleportPlayer(viewer, scene.cameraPos(), scene.cameraYaw(), CAVE_CAMERA_PITCH);
 
                     final Vec3 dropFocus = rawIronDrops.centroid();
                     final ServerPlayer miner = bots.get(0).player();
@@ -826,7 +896,7 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
                             false);
                 });
 
-        snapClientCamera(context, scene.cameraYaw(), CAVE_CAMERA_PITCH);
+        snapClientCamera(context, scene.cameraYaw(), CAVE_CAMERA_PITCH, SLOT_PICKAXE);
         context.waitTicks(SETTLE_TICKS);
         server.runOnServer(
                 minecraftServer -> {
@@ -838,6 +908,7 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
                             .swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, true);
                 });
         context.waitTicks(MID_SWING_TICKS);
+        snapClientCamera(context, scene.cameraYaw(), CAVE_CAMERA_PITCH, SLOT_PICKAXE);
         clearHudNoise(context);
         captureShot(context, outputDir, SHOT_VEIN_AFTER);
     }
@@ -910,6 +981,9 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
                         || specRightFront == null
                         || specRightBack == null
                         || minerBefore.y < camPos.y - 0.5D
+                        || specLeft.y < camPos.y - 0.5D
+                        || specRightFront.y < camPos.y - 0.5D
+                        || specRightBack.y < camPos.y - 0.5D
                         || specRightFront.distanceTo(specRightBack) < 2.1D) {
                     continue;
                 }
@@ -1540,9 +1614,14 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
         final Direction rightDir = candidate.rightDir();
 
         final List<BlockPos> veinShell = new ArrayList<>();
-        final List<BlockPos> veinCore = new ArrayList<>();
+        final Map<BlockPos, Double> orePriority = new HashMap<>();
 
         for (int lat = -6; lat <= 6; lat++) {
+            final double mainY = 0.28D * lat + 0.90D * Math.sin(lat * 0.65D) + 0.45D;
+            final double mainDepth = 0.45D + 0.65D * Math.cos(lat * 0.50D);
+            final double branchY = -0.32D * (lat - 1.0D) - 0.75D + 0.45D * Math.sin(lat * 0.85D);
+            final double branchDepth = 0.50D + 0.50D * Math.sin(lat * 0.60D);
+
             for (int dy = -2; dy <= 5; dy++) {
                 for (int depth = -1; depth <= 3; depth++) {
                     final BlockPos pos =
@@ -1551,50 +1630,73 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
                     if (!isDeepCaveRock(state)) {
                         continue;
                     }
-                    final double lobe1 =
-                            ((lat + 1.8D) / 3.9D) * ((lat + 1.8D) / 3.9D)
-                                    + ((dy - 1.1D) / 2.8D) * ((dy - 1.1D) / 2.8D)
-                                    + ((depth - 0.7D) / 2.2D) * ((depth - 0.7D) / 2.2D);
-                    final double lobe2 =
-                            ((lat - 2.1D) / 3.7D) * ((lat - 2.1D) / 3.7D)
-                                    + ((dy + 0.4D) / 2.7D) * ((dy + 0.4D) / 2.7D)
-                                    + ((depth - 0.7D) / 2.2D) * ((depth - 0.7D) / 2.2D);
-                    final double metric = Math.min(lobe1, lobe2);
-                    if (metric <= 1.60D) {
+                    final double mainDistSq =
+                            (dy - mainY) * (dy - mainY) + (depth - mainDepth) * (depth - mainDepth);
+                    final double branchDistSq =
+                            lat >= -2 && lat <= 5
+                                    ? (dy - branchY) * (dy - branchY)
+                                            + (depth - branchDepth) * (depth - branchDepth)
+                                    : Double.MAX_VALUE;
+                    final double ribbonDistSq = Math.min(mainDistSq, branchDistSq);
+                    final int hash = positionHash(pos);
+                    final double jitter = ((hash & 0xFF) / 255.0D);
+
+                    if (mainDistSq <= 6.2D + jitter * 2.2D
+                            || (lat >= -2 && lat <= 5 && branchDistSq <= 4.2D + jitter * 1.6D)) {
                         veinShell.add(pos);
-                    }
-                    if (metric <= 1.12D) {
-                        veinCore.add(pos);
+                        final boolean inOreRibbon =
+                                mainDistSq <= 2.9D + jitter * 0.9D
+                                        || (lat >= -1
+                                                && lat <= 4
+                                                && branchDistSq <= 2.1D + jitter * 0.7D);
+                        final boolean marbledTuffPocket =
+                                ribbonDistSq > 0.85D && ((hash >> 8) & 3) == 0;
+                        final boolean exposed = isExposedToAir(level, pos);
+                        final double basePenalty = inOreRibbon && !marbledTuffPocket ? 0.0D : 12.0D;
+                        final double priority =
+                                basePenalty
+                                        + ribbonDistSq
+                                        + (exposed ? 0.0D : 1.15D)
+                                        + jitter * 0.95D;
+                        orePriority.put(pos, priority);
                     }
                 }
             }
         }
 
         for (BlockPos pos : veinShell) {
-            if (isExposedToAir(level, pos)
-                    || ((pos.getX() * 31 + pos.getY() * 17 + pos.getZ() * 13) & 3) != 0) {
+            final int hash = positionHash(pos);
+            if (isExposedToAir(level, pos) || ((hash >> 4) & 3) != 0) {
                 level.setBlock(pos, Blocks.TUFF.defaultBlockState(), Block.UPDATE_ALL);
             }
         }
 
-        final Set<BlockPos> coreSet = new HashSet<>(veinCore);
-        veinCore.sort(
-                Comparator.comparingInt((BlockPos pos) -> isExposedToAir(level, pos) ? 0 : 1)
-                        .thenComparingDouble(pos -> pos.distSqr(wallCenter)));
-        require(!veinCore.isEmpty(), "Natural cave wall did not contain enough solid blocks.");
+        final BlockPos minerTargetAnchor = candidate.minerBeforeFloor().relative(intoWall, 2);
+        final BlockPos seed =
+                orePriority.entrySet().stream()
+                        .filter(entry -> isExposedToAir(level, entry.getKey()))
+                        .min(
+                                Comparator.comparingDouble(
+                                        entry ->
+                                                entry.getValue()
+                                                        + entry.getKey().distSqr(minerTargetAnchor)
+                                                                * 0.15D))
+                        .map(Map.Entry::getKey)
+                        .orElse(null);
+        require(seed != null, "Natural cave wall did not contain an exposed tuff vein seed.");
 
-        final BlockPos seed = veinCore.getFirst();
-        final List<BlockPos> oreBlocks = new ArrayList<>();
-        final Set<BlockPos> oreSet = new HashSet<>();
-        final List<BlockPos> frontier = new ArrayList<>();
+        final List<BlockPos> veinBlocks = new ArrayList<>();
+        final Set<BlockPos> visited = new HashSet<>();
+        final PriorityQueue<BlockPos> frontier =
+                new PriorityQueue<>(
+                        Comparator.comparingDouble(
+                                pos -> orePriority.getOrDefault(pos, Double.MAX_VALUE)));
         frontier.add(seed);
-        oreSet.add(seed);
+        visited.add(seed);
 
-        int cursor = 0;
-        while (cursor < frontier.size() && oreBlocks.size() < CAVE_TARGET_ORE_COUNT) {
-            final BlockPos current = frontier.get(cursor++);
-            oreBlocks.add(current);
-            final List<BlockPos> neighbors = new ArrayList<>();
+        while (!frontier.isEmpty() && veinBlocks.size() < CAVE_TARGET_ORE_COUNT) {
+            final BlockPos current = frontier.poll();
+            veinBlocks.add(current);
             for (int dx = -1; dx <= 1; dx++) {
                 for (int dy = -1; dy <= 1; dy++) {
                     for (int dz = -1; dz <= 1; dz++) {
@@ -1602,44 +1704,50 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
                             continue;
                         }
                         final BlockPos next = current.offset(dx, dy, dz);
-                        if (coreSet.contains(next) && oreSet.add(next)) {
-                            neighbors.add(next);
+                        if (orePriority.containsKey(next) && visited.add(next)) {
+                            frontier.add(next);
                         }
                     }
                 }
             }
-            neighbors.sort(
-                    Comparator.comparingInt((BlockPos pos) -> isExposedToAir(level, pos) ? 0 : 1)
-                            .thenComparingDouble(pos -> pos.distSqr(wallCenter)));
-            frontier.addAll(neighbors);
         }
 
         require(
-                oreBlocks.size() >= CAVE_MIN_ORE_COUNT,
+                veinBlocks.size() >= CAVE_MIN_ORE_COUNT,
                 "Expected at least "
                         + CAVE_MIN_ORE_COUNT
-                        + " connected iron ore blocks, built "
-                        + oreBlocks.size());
+                        + " connected iron vein blocks, built "
+                        + veinBlocks.size());
 
-        for (BlockPos pos : oreBlocks) {
+        for (BlockPos pos : veinBlocks) {
             level.setBlock(pos, Blocks.DEEPSLATE_IRON_ORE.defaultBlockState(), Block.UPDATE_ALL);
         }
 
-        final List<BlockPos> rawIronBlocks = new ArrayList<>();
-        final List<BlockPos> exposedCandidates =
-                oreBlocks.stream()
+        final Set<BlockPos> veinSet = new HashSet<>(veinBlocks);
+        final Comparator<BlockPos> originComparator =
+                Comparator.comparingInt(
+                                (BlockPos pos) ->
+                                        Math.abs(
+                                                pos.getY()
+                                                        - (candidate.minerBeforeFloor().getY()
+                                                                + 1)))
+                        .thenComparingDouble(pos -> pos.distSqr(minerTargetAnchor));
+        final BlockPos originOre =
+                veinBlocks.stream()
                         .filter(pos -> isExposedToAir(level, pos))
-                        .filter(pos -> isSupportedByNonOreRock(level, pos, oreSet))
-                        .sorted(
-                                Comparator.comparingInt(
-                                        pos ->
-                                                Integer.hashCode(
-                                                        pos.getX() * 73856093
-                                                                ^ pos.getY() * 19349663
-                                                                ^ pos.getZ() * 83492791)))
+                        .min(originComparator)
+                        .orElse(veinBlocks.getFirst());
+
+        final List<BlockPos> rawIronBlocks = new ArrayList<>();
+        final List<BlockPos> exposedRawCandidates =
+                veinBlocks.stream()
+                        .filter(pos -> !pos.equals(originOre))
+                        .filter(pos -> isExposedToAir(level, pos))
+                        .filter(pos -> countAdjacentInSet(pos, veinSet) >= 2)
+                        .sorted(Comparator.comparingInt(VeinMinerNaturalGallery::positionHash))
                         .toList();
 
-        for (BlockPos candidateRaw : exposedCandidates) {
+        for (BlockPos candidateRaw : exposedRawCandidates) {
             if (rawIronBlocks.size() >= CAVE_TARGET_RAW_BLOCKS) {
                 break;
             }
@@ -1655,29 +1763,19 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
             }
             level.setBlock(
                     candidateRaw, Blocks.RAW_IRON_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
-            if (remainsFullyConnected(oreBlocks, candidateRaw, rawIronBlocks)) {
-                rawIronBlocks.add(candidateRaw);
-            } else {
-                level.setBlock(
-                        candidateRaw,
-                        Blocks.DEEPSLATE_IRON_ORE.defaultBlockState(),
-                        Block.UPDATE_ALL);
-            }
+            rawIronBlocks.add(candidateRaw);
         }
+
+        require(
+                rawIronBlocks.size() >= CAVE_MIN_RAW_IRON_BLOCKS,
+                "Expected at least "
+                        + CAVE_MIN_RAW_IRON_BLOCKS
+                        + " embedded raw iron blocks in the vein, placed "
+                        + rawIronBlocks.size());
 
         final Set<BlockPos> rawSet = new HashSet<>(rawIronBlocks);
         final List<BlockPos> finalOreBlocks =
-                oreBlocks.stream().filter(pos -> !rawSet.contains(pos)).toList();
-
-        final BlockPos minerTargetAnchor = candidate.minerBeforeFloor().relative(intoWall, 2);
-        final Comparator<BlockPos> originComparator =
-                Comparator.comparingInt((BlockPos pos) -> pos.getY())
-                        .thenComparingDouble(pos -> pos.distSqr(minerTargetAnchor));
-        final BlockPos originOre =
-                finalOreBlocks.stream()
-                        .filter(pos -> isExposedToAir(level, pos))
-                        .min(originComparator)
-                        .orElse(finalOreBlocks.getFirst());
+                veinBlocks.stream().filter(pos -> !rawSet.contains(pos)).toList();
 
         final LongArrayList worldOreCluster =
                 VeinSearch.connectedBlocks(
@@ -1685,7 +1783,7 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
                         VeinMinerConfig.DEFAULT_MAX_ORE_BLOCKS + 1,
                         EnumAdjacencyMode.FACES_EDGES_CORNERS,
                         (cx, cz) -> true,
-                        pos -> isIronOreFamily(level.getBlockState(pos)));
+                        pos -> isIronVeinFamily(level.getBlockState(pos)));
         require(
                 worldOreCluster.size() + 1 <= VeinMinerConfig.DEFAULT_MAX_ORE_BLOCKS,
                 "Combined iron ore cluster exceeded maxOreBlocks cap ("
@@ -1701,15 +1799,14 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
                         .map(VeinMinerNaturalGallery::centerOfFloor)
                         .toList();
 
-        final Set<BlockPos> veinAll = new HashSet<>(finalOreBlocks);
-        veinAll.addAll(rawIronBlocks);
-        placeCaveTorches(level, candidate, veinAll);
+        placeCaveTorches(level, candidate, veinSet);
 
         final float cameraYaw = yawTowards(camPos, veinCenter);
         return new CaveScene(
                 veinCenter,
                 originOre,
                 finalOreBlocks,
+                rawIronBlocks,
                 camPos,
                 cameraYaw,
                 minerBefore,
@@ -1717,41 +1814,30 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
                 spectatorPositions);
     }
 
-    private static boolean isIronOreFamily(final BlockState state) {
-        return state.is(Blocks.DEEPSLATE_IRON_ORE) || state.is(Blocks.IRON_ORE);
+    private static int positionHash(final BlockPos pos) {
+        int h = pos.getX() * 73856093 ^ pos.getY() * 19349663 ^ pos.getZ() * 83492791;
+        h ^= (h >>> 16);
+        return h;
     }
 
-    private static boolean isSupportedByNonOreRock(
-            final ServerLevel level, final BlockPos pos, final Set<BlockPos> oreSet) {
-        for (Direction direction : Direction.values()) {
-            final BlockPos adjacent = pos.relative(direction);
-            if (!oreSet.contains(adjacent)
-                    && level.getBlockState(adjacent).is(BlockTags.BASE_STONE_OVERWORLD)) {
-                return true;
+    private static int countAdjacentInSet(final BlockPos pos, final Set<BlockPos> set) {
+        int count = 0;
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dy = -1; dy <= 1; dy++) {
+                for (int dz = -1; dz <= 1; dz++) {
+                    if ((dx != 0 || dy != 0 || dz != 0) && set.contains(pos.offset(dx, dy, dz))) {
+                        count++;
+                    }
+                }
             }
         }
-        return false;
+        return count;
     }
 
-    private static boolean remainsFullyConnected(
-            final List<BlockPos> allOrePositions,
-            final BlockPos removed,
-            final List<BlockPos> alreadyRemoved) {
-        final Set<BlockPos> remaining = new HashSet<>(allOrePositions);
-        remaining.removeAll(alreadyRemoved);
-        remaining.remove(removed);
-        if (remaining.isEmpty()) {
-            return false;
-        }
-        final BlockPos start = remaining.iterator().next();
-        final LongArrayList reached =
-                VeinSearch.connectedBlocks(
-                        start,
-                        VeinMinerConfig.DEFAULT_MAX_ORE_BLOCKS,
-                        EnumAdjacencyMode.FACES_EDGES_CORNERS,
-                        (cx, cz) -> true,
-                        remaining::contains);
-        return reached.size() + 1 == remaining.size();
+    private static boolean isIronVeinFamily(final BlockState state) {
+        return state.is(Blocks.DEEPSLATE_IRON_ORE)
+                || state.is(Blocks.IRON_ORE)
+                || state.is(Blocks.RAW_IRON_BLOCK);
     }
 
     private static void placeCaveTorches(
@@ -1763,20 +1849,10 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
         final BlockPos cam = candidate.camFeet();
 
         final int[][] floorOffsets = {
-            {2, -3},
-            {2, 3},
-            {4, -3},
-            {4, 3},
-            {5, -4},
-            {5, 0},
-            {5, 4},
+            {3, -4},
+            {3, 4},
             {candidate.wallDistance() - 2, -4},
-            {candidate.wallDistance() - 2, -1},
-            {candidate.wallDistance() - 2, 2},
-            {candidate.wallDistance() - 2, 4},
-            {candidate.wallDistance() - 1, -3},
-            {candidate.wallDistance() - 1, 0},
-            {candidate.wallDistance() - 1, 3}
+            {candidate.wallDistance() - 2, 4}
         };
         for (int[] offset : floorOffsets) {
             final BlockPos targetCol =
@@ -1794,8 +1870,8 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
             }
         }
 
-        final int[] wallLats = {-6, -5, -3, 0, 3, 5, 6};
-        final int[] wallHeights = {2, 4, 5, 5, 5, 4, 2};
+        final int[] wallLats = {-6, 0, 6};
+        final int[] wallHeights = {3, 5, 3};
         for (int i = 0; i < wallLats.length; i++) {
             for (int depth = -1; depth <= 1; depth++) {
                 final BlockPos wallBlock =
@@ -1873,38 +1949,168 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
         return false;
     }
 
-    private static void equipViewer(final ServerPlayer viewer, final MinecraftServer server) {
+    private static void equipViewer(
+            final ServerPlayer viewer,
+            final MinecraftServer server,
+            final EnumPlaythrough playthrough) {
         viewer.getInventory().clearContent();
-        viewer.getInventory().setItem(SLOT_SWORD, new ItemStack(Items.DIAMOND_SWORD));
-        viewer.getInventory().setItem(SLOT_PICKAXE, enchantedTool(server, Items.DIAMOND_PICKAXE));
-        viewer.getInventory().setItem(SLOT_AXE, new ItemStack(Items.DIAMOND_AXE));
-        viewer.getInventory().setItem(SLOT_TORCH, new ItemStack(Items.TORCH, TORCH_STACK_COUNT));
-        viewer.getInventory()
-                .setItem(SLOT_STEAK, new ItemStack(Items.COOKED_BEEF, STEAK_STACK_COUNT));
-        viewer.getInventory()
-                .setItem(SLOT_COBBLE, new ItemStack(Items.COBBLESTONE, COBBLE_STACK_COUNT));
-        viewer.getInventory()
-                .setItem(SLOT_PLANKS, new ItemStack(Items.JUNGLE_PLANKS, PLANKS_STACK_COUNT));
-        viewer.getInventory().setItem(SLOT_WATER, new ItemStack(Items.WATER_BUCKET));
-        viewer.getInventory().setSelectedSlot(SLOT_EMPTY);
-        viewer.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
-        viewer.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.DIAMOND_CHESTPLATE));
-        viewer.setItemSlot(EquipmentSlot.LEGS, new ItemStack(Items.IRON_LEGGINGS));
-        viewer.setItemSlot(EquipmentSlot.FEET, new ItemStack(Items.IRON_BOOTS));
-        viewer.setItemSlot(EquipmentSlot.OFFHAND, ItemStack.EMPTY);
-        viewer.experienceLevel = VIEWER_XP_LEVEL;
-        viewer.experienceProgress = VIEWER_XP_PROGRESS;
-        restoreVitals(viewer);
+        viewer.removeEffect(MobEffects.ABSORPTION);
+        switch (playthrough) {
+            case JUNGLE_TREE -> {
+                viewer.getInventory()
+                        .setItem(SLOT_SWORD, damagedStack(Items.IRON_SWORD, JUNGLE_SWORD_DAMAGE));
+                final ItemStack axe = enchantedTool(server, Items.IRON_AXE);
+                axe.setDamageValue(JUNGLE_AXE_DAMAGE);
+                viewer.getInventory().setItem(SLOT_AXE_OR_ROD, axe);
+                viewer.getInventory()
+                        .setItem(
+                                SLOT_SHOVEL_OR_BOW,
+                                damagedStack(Items.IRON_SHOVEL, JUNGLE_SHOVEL_DAMAGE));
+                viewer.getInventory()
+                        .setItem(
+                                SLOT_PICKAXE,
+                                damagedStack(Items.IRON_PICKAXE, JUNGLE_PICKAXE_DAMAGE));
+                viewer.getInventory()
+                        .setItem(
+                                SLOT_REGULAR_FOOD,
+                                new ItemStack(Items.COOKED_BEEF, JUNGLE_STEAK_COUNT));
+                viewer.getInventory()
+                        .setItem(
+                                SLOT_GOLDEN_APPLE,
+                                new ItemStack(Items.GOLDEN_APPLE, JUNGLE_GAPPLE_COUNT));
+                viewer.getInventory().setItem(SLOT_LAVA, new ItemStack(Items.LAVA_BUCKET));
+                viewer.getInventory()
+                        .setItem(
+                                SLOT_BLOCKS, new ItemStack(Items.COBBLESTONE, JUNGLE_COBBLE_COUNT));
+                viewer.getInventory().setItem(SLOT_WATER, new ItemStack(Items.WATER_BUCKET));
+                viewer.getInventory()
+                        .setItem(
+                                BACKPACK_SLOT_FIRST,
+                                new ItemStack(Items.ARROW, JUNGLE_ARROW_COUNT));
+                viewer.getInventory()
+                        .setItem(
+                                BACKPACK_SLOT_FIRST + 1,
+                                new ItemStack(Items.TORCH, JUNGLE_TORCH_COUNT));
+                viewer.getInventory()
+                        .setItem(
+                                BACKPACK_SLOT_FIRST + 2,
+                                new ItemStack(Items.JUNGLE_PLANKS, JUNGLE_PLANKS_COUNT));
+                viewer.getInventory().setSelectedSlot(SLOT_AXE_OR_ROD);
+                viewer.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
+                viewer.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
+                viewer.setItemSlot(EquipmentSlot.LEGS, new ItemStack(Items.IRON_LEGGINGS));
+                viewer.setItemSlot(EquipmentSlot.FEET, new ItemStack(Items.IRON_BOOTS));
+                viewer.setItemSlot(EquipmentSlot.OFFHAND, ItemStack.EMPTY);
+                applyViewerVitals(
+                        viewer,
+                        JUNGLE_VIEWER_HEALTH,
+                        JUNGLE_VIEWER_FOOD,
+                        JUNGLE_VIEWER_XP_LEVEL,
+                        JUNGLE_VIEWER_XP_PROGRESS,
+                        false);
+            }
+            case DEEP_IRON_VEIN -> {
+                final ItemStack sword = enchantedSword(server, Items.DIAMOND_SWORD);
+                sword.setDamageValue(CAVE_SWORD_DAMAGE);
+                viewer.getInventory().setItem(SLOT_SWORD, sword);
+                viewer.getInventory().setItem(SLOT_AXE_OR_ROD, new ItemStack(Items.FISHING_ROD));
+                viewer.getInventory().setItem(SLOT_SHOVEL_OR_BOW, new ItemStack(Items.BOW));
+                final ItemStack pickaxe = enchantedTool(server, Items.DIAMOND_PICKAXE);
+                pickaxe.setDamageValue(CAVE_PICKAXE_DAMAGE);
+                viewer.getInventory().setItem(SLOT_PICKAXE, pickaxe);
+                viewer.getInventory()
+                        .setItem(
+                                SLOT_REGULAR_FOOD,
+                                new ItemStack(Items.GOLDEN_CARROT, CAVE_CARROT_COUNT));
+                viewer.getInventory()
+                        .setItem(
+                                SLOT_GOLDEN_APPLE,
+                                new ItemStack(Items.GOLDEN_APPLE, CAVE_GAPPLE_COUNT));
+                viewer.getInventory().setItem(SLOT_LAVA, new ItemStack(Items.LAVA_BUCKET));
+                viewer.getInventory()
+                        .setItem(
+                                SLOT_BLOCKS,
+                                new ItemStack(Items.COBBLED_DEEPSLATE, CAVE_DEEPSLATE_COUNT));
+                viewer.getInventory().setItem(SLOT_WATER, new ItemStack(Items.WATER_BUCKET));
+                viewer.getInventory()
+                        .setItem(BACKPACK_SLOT_FIRST, new ItemStack(Items.DIAMOND_AXE));
+                viewer.getInventory()
+                        .setItem(BACKPACK_SLOT_FIRST + 1, new ItemStack(Items.DIAMOND_SHOVEL));
+                viewer.getInventory()
+                        .setItem(
+                                BACKPACK_SLOT_FIRST + 2,
+                                new ItemStack(Items.ARROW, CAVE_ARROW_COUNT));
+                viewer.getInventory()
+                        .setItem(
+                                BACKPACK_SLOT_FIRST + 3,
+                                new ItemStack(Items.TORCH, CAVE_TORCH_COUNT));
+                viewer.getInventory().setSelectedSlot(SLOT_PICKAXE);
+                viewer.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.DIAMOND_HELMET));
+                viewer.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.DIAMOND_CHESTPLATE));
+                viewer.setItemSlot(EquipmentSlot.LEGS, new ItemStack(Items.DIAMOND_LEGGINGS));
+                viewer.setItemSlot(EquipmentSlot.FEET, new ItemStack(Items.IRON_BOOTS));
+                viewer.setItemSlot(EquipmentSlot.OFFHAND, ItemStack.EMPTY);
+                applyViewerVitals(
+                        viewer,
+                        CAVE_VIEWER_HEALTH,
+                        CAVE_VIEWER_FOOD,
+                        CAVE_VIEWER_XP_LEVEL,
+                        CAVE_VIEWER_XP_PROGRESS,
+                        true);
+            }
+        }
+    }
+
+    private static ItemStack damagedStack(final Item item, final int damage) {
+        final ItemStack stack = new ItemStack(item);
+        stack.setDamageValue(damage);
+        return stack;
+    }
+
+    private static void applyViewerVitals(
+            final ServerPlayer viewer,
+            final float health,
+            final int foodLevel,
+            final int xpLevel,
+            final float xpProgress,
+            final boolean withAbsorption) {
+        viewer.setHealth(health);
+        viewer.getFoodData().setFoodLevel(foodLevel);
+        viewer.setExperienceLevels(xpLevel);
+        viewer.setExperiencePoints(Math.round(xpProgress * viewer.getXpNeededForNextLevel()));
+        if (withAbsorption) {
+            viewer.addEffect(
+                    new MobEffectInstance(
+                            MobEffects.ABSORPTION,
+                            ABSORPTION_DURATION_TICKS,
+                            0,
+                            false,
+                            false,
+                            false));
+        }
     }
 
     private static void equipMiner(
-            final ServerPlayer miner, final ItemStack mainHand, final Item offHandItem) {
+            final ServerPlayer miner,
+            final ItemStack mainHand,
+            final Item offHandItem,
+            final EnumMinerKit kit) {
         miner.getInventory().clearContent();
         fillSurvivalBackpack(miner);
-        miner.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);
-        miner.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.DIAMOND_CHESTPLATE));
-        miner.setItemSlot(EquipmentSlot.LEGS, new ItemStack(Items.IRON_LEGGINGS));
-        miner.setItemSlot(EquipmentSlot.FEET, new ItemStack(Items.DIAMOND_BOOTS));
+        switch (kit) {
+            case JUNGLE_LUMBERJACK -> {
+                miner.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);
+                miner.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.DIAMOND_CHESTPLATE));
+                miner.setItemSlot(EquipmentSlot.LEGS, new ItemStack(Items.IRON_LEGGINGS));
+                miner.setItemSlot(EquipmentSlot.FEET, new ItemStack(Items.DIAMOND_BOOTS));
+            }
+            case CAVE_DELVER -> {
+                miner.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);
+                miner.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.DIAMOND_CHESTPLATE));
+                miner.setItemSlot(EquipmentSlot.LEGS, new ItemStack(Items.DIAMOND_LEGGINGS));
+                miner.setItemSlot(EquipmentSlot.FEET, new ItemStack(Items.IRON_BOOTS));
+            }
+        }
         miner.setItemSlot(EquipmentSlot.MAINHAND, mainHand);
         miner.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(offHandItem));
         restoreVitals(miner);
@@ -1914,37 +2120,45 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
         bot.getInventory().clearContent();
         fillSurvivalBackpack(bot);
         switch (kit) {
-            case IRON_EXPLORER -> {
+            case IRON_SHIELD_SCOUT -> {
                 bot.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);
                 bot.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
                 bot.setItemSlot(EquipmentSlot.LEGS, new ItemStack(Items.IRON_LEGGINGS));
-                bot.setItemSlot(EquipmentSlot.FEET, new ItemStack(Items.GOLDEN_BOOTS));
+                bot.setItemSlot(EquipmentSlot.FEET, new ItemStack(Items.IRON_BOOTS));
                 bot.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_AXE));
-                bot.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.TORCH));
+                bot.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
             }
-            case DIAMOND_SCOUT -> {
+            case IRON_SHIELD_GUARD -> {
+                bot.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
+                bot.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
+                bot.setItemSlot(EquipmentSlot.LEGS, new ItemStack(Items.IRON_LEGGINGS));
+                bot.setItemSlot(EquipmentSlot.FEET, new ItemStack(Items.IRON_BOOTS));
+                bot.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_SWORD));
+                bot.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
+            }
+            case DIAMOND_EXPLORER -> {
                 bot.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);
                 bot.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.DIAMOND_CHESTPLATE));
                 bot.setItemSlot(EquipmentSlot.LEGS, new ItemStack(Items.IRON_LEGGINGS));
-                bot.setItemSlot(EquipmentSlot.FEET, new ItemStack(Items.IRON_BOOTS));
+                bot.setItemSlot(EquipmentSlot.FEET, new ItemStack(Items.DIAMOND_BOOTS));
                 bot.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.DIAMOND_PICKAXE));
                 bot.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.TORCH));
             }
-            case FOREST_RANGER -> {
+            case DIAMOND_FIGHTER -> {
                 bot.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);
-                bot.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.NETHERITE_CHESTPLATE));
+                bot.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.DIAMOND_CHESTPLATE));
                 bot.setItemSlot(EquipmentSlot.LEGS, new ItemStack(Items.DIAMOND_LEGGINGS));
                 bot.setItemSlot(EquipmentSlot.FEET, new ItemStack(Items.IRON_BOOTS));
                 bot.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.DIAMOND_SWORD));
-                bot.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.TORCH));
+                bot.setItemSlot(EquipmentSlot.OFFHAND, ItemStack.EMPTY);
             }
-            case CAVE_MINER -> {
-                bot.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.GOLDEN_HELMET));
+            case CAVE_SHIELD_MINER -> {
+                bot.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);
                 bot.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
                 bot.setItemSlot(EquipmentSlot.LEGS, new ItemStack(Items.DIAMOND_LEGGINGS));
-                bot.setItemSlot(EquipmentSlot.FEET, new ItemStack(Items.DIAMOND_BOOTS));
+                bot.setItemSlot(EquipmentSlot.FEET, new ItemStack(Items.IRON_BOOTS));
                 bot.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_PICKAXE));
-                bot.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.TORCH));
+                bot.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
             }
         }
         restoreVitals(bot);
@@ -1955,6 +2169,15 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
         final Registry<Enchantment> enchantments =
                 server.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
         stack.enchant(enchantments.getOrThrow(Enchantments.EFFICIENCY), EFFICIENCY_LEVEL);
+        stack.enchant(enchantments.getOrThrow(Enchantments.UNBREAKING), UNBREAKING_LEVEL);
+        return stack;
+    }
+
+    private static ItemStack enchantedSword(final MinecraftServer server, final Item sword) {
+        final ItemStack stack = new ItemStack(sword);
+        final Registry<Enchantment> enchantments =
+                server.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
+        stack.enchant(enchantments.getOrThrow(Enchantments.SHARPNESS), SHARPNESS_LEVEL);
         stack.enchant(enchantments.getOrThrow(Enchantments.UNBREAKING), UNBREAKING_LEVEL);
         return stack;
     }
@@ -2025,17 +2248,85 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
     }
 
     private static void snapClientCamera(
-            final ClientGameTestContext context, final float yaw, final float pitch) {
+            final ClientGameTestContext context,
+            final float yaw,
+            final float pitch,
+            final int selectedSlot) {
         context.runOnClient(
                 client -> {
                     if (client.player != null) {
-                        client.player.getInventory().setSelectedSlot(SLOT_EMPTY);
+                        client.player.getInventory().setSelectedSlot(selectedSlot);
                         client.player.setYRot(yaw);
                         client.player.setXRot(pitch);
                         client.player.yRotO = yaw;
                         client.player.xRotO = pitch;
                     }
                 });
+    }
+
+    private static List<GameProfile> loadBotProfiles() {
+        final String rosterPath = System.getProperty(ROSTER_PROPERTY);
+        if (rosterPath == null || rosterPath.isBlank()) {
+            return DEFAULT_BOT_NAMES.stream().map(UUIDUtil::createOfflineProfile).toList();
+        }
+        final Path file = Path.of(rosterPath);
+        require(Files.isRegularFile(file), "Gallery roster file does not exist: " + file);
+        final String raw;
+        try {
+            raw = Files.readString(file);
+        } catch (IOException exception) {
+            throw new AssertionError("Failed to read gallery roster file: " + file, exception);
+        }
+        final JsonElement root = JsonParser.parseString(raw);
+        require(root.isJsonObject(), "Gallery roster JSON must be an object: " + file);
+        final JsonObject object = root.getAsJsonObject();
+        final JsonElement playersElement = object.get("players");
+        require(
+                playersElement != null && playersElement.isJsonArray(),
+                "Gallery roster JSON must contain a 'players' array: " + file);
+        final DataResult<List<GameProfile>> decoded =
+                ExtraCodecs.AUTHLIB_GAME_PROFILE.listOf().parse(JsonOps.INSTANCE, playersElement);
+        final List<GameProfile> profiles =
+                decoded.result()
+                        .orElseThrow(
+                                () ->
+                                        new AssertionError(
+                                                "Invalid player profiles in gallery roster "
+                                                        + file
+                                                        + ": "
+                                                        + decoded.error()
+                                                                .map(DataResult.Error::message)
+                                                                .orElse("unknown error")));
+        require(
+                profiles.size() >= BOT_COUNT,
+                "Gallery roster "
+                        + file
+                        + " must provide at least "
+                        + BOT_COUNT
+                        + " players, found "
+                        + profiles.size());
+        return List.copyOf(profiles.subList(0, BOT_COUNT));
+    }
+
+    private static void waitForBotSkins(
+            final ClientGameTestContext context, final List<GameProfile> profiles) {
+        final List<GameProfile> textured =
+                profiles.stream()
+                        .filter(profile -> !profile.properties().get("textures").isEmpty())
+                        .toList();
+        if (textured.isEmpty()) {
+            return;
+        }
+        context.waitFor(
+                client -> {
+                    for (GameProfile profile : textured) {
+                        if (!client.getSkinManager().get(profile).isDone()) {
+                            return false;
+                        }
+                    }
+                    return true;
+                },
+                SKIN_LOAD_TIMEOUT_TICKS);
     }
 
     private static void waitForPlayerAt(final ClientGameTestContext context, final Vec3 target) {
@@ -2202,11 +2493,22 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
         }
     }
 
+    private enum EnumPlaythrough {
+        JUNGLE_TREE,
+        DEEP_IRON_VEIN
+    }
+
+    private enum EnumMinerKit {
+        JUNGLE_LUMBERJACK,
+        CAVE_DELVER
+    }
+
     private enum EnumSpectatorKit {
-        IRON_EXPLORER,
-        DIAMOND_SCOUT,
-        FOREST_RANGER,
-        CAVE_MINER
+        IRON_SHIELD_SCOUT,
+        IRON_SHIELD_GUARD,
+        DIAMOND_EXPLORER,
+        DIAMOND_FIGHTER,
+        CAVE_SHIELD_MINER
     }
 
     private record MegaTreeCandidate(
@@ -2238,6 +2540,7 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
             Vec3 veinCenter,
             BlockPos originOre,
             List<BlockPos> oreBlocks,
+            List<BlockPos> rawIronBlocks,
             Vec3 cameraPos,
             float cameraYaw,
             Vec3 minerBeforePos,
@@ -2266,8 +2569,7 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
         }
 
         private static GalleryBot join(
-                final MinecraftServer server, final ServerLevel level, final String name) {
-            final GameProfile profile = UUIDUtil.createOfflineProfile(name);
+                final MinecraftServer server, final ServerLevel level, final GameProfile profile) {
             final ServerPlayer player =
                     new ServerPlayer(server, level, profile, ClientInformation.createDefault());
             final Connection connection = new Connection(PacketFlow.SERVERBOUND);

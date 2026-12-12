@@ -54,8 +54,22 @@ tasks.named('pitest') {
 }
 
 def galleryRunDir = layout.buildDirectory.dir('run/gallery')
-def galleryOutputDir = layout.buildDirectory.dir('gallery')
+def galleryOutputDir = project.hasProperty('galleryOutputDir')
+		? layout.projectDirectory.dir(project.property('galleryOutputDir').toString())
+		: layout.buildDirectory.dir('gallery')
 def galleryViewDistance = 10
+def explicitGalleryRoster = project.findProperty('galleryRoster')?.toString()
+def defaultGalleryRosterFile = new File(System.getProperty('user.home'), 'agent-work/gallery-roster.json')
+def galleryRosterFile = explicitGalleryRoster != null && !explicitGalleryRoster.isBlank()
+		? new File(explicitGalleryRoster)
+		: (defaultGalleryRosterFile.exists() ? defaultGalleryRosterFile : null)
+def galleryViewerName = 'Alex'
+if (galleryRosterFile != null && galleryRosterFile.isFile()) {
+	def parsedRoster = new groovy.json.JsonSlurper().parse(galleryRosterFile)
+	if (parsedRoster instanceof Map && parsedRoster.viewer instanceof Map && parsedRoster.viewer.name) {
+		galleryViewerName = parsedRoster.viewer.name.toString()
+	}
+}
 
 def galleryGameTestJar = tasks.register('galleryGameTestJar', Jar) {
 	group = 'build'
@@ -121,5 +135,8 @@ tasks.register('captureGallery', ClientGameTestProductionRunTask) {
 			"-Dvein_miner.gallery.outputDir=${galleryOutputDir.get().asFile.absolutePath}",
 			"-Dvein_miner.gallery.viewDistance=${galleryViewDistance}"
 	)
-	programArgs.addAll('--username', 'Alex')
+	if (galleryRosterFile != null) {
+		jvmArgs.add("-Dvein_miner.gallery.roster=${galleryRosterFile.absolutePath}")
+	}
+	programArgs.addAll('--username', galleryViewerName)
 }
