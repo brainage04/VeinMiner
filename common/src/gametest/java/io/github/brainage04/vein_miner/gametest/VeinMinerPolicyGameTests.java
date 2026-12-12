@@ -432,6 +432,67 @@ public final class VeinMinerPolicyGameTests {
         helper.succeed();
     }
 
+    public static void betterOreMiningConnectsRawOreBlocks(final GameTestHelper helper) {
+        final VeinMinerConfig config = VeinMinerConfigManager.getConfig();
+        final ConfigSnapshot snapshot = new ConfigSnapshot(config);
+        final ServerPlayer player = createPlayer(helper, Items.DIAMOND_PICKAXE);
+        try {
+            configureOreMining(config, 8);
+            config.whitelist.clear();
+            config.allowedTags.add(VeinMinerConfig.ORE_CATEGORY_TAG.location().toString());
+            config.betterOreVeinMining = true;
+
+            // Deepslate iron ore mines connected raw iron blocks and iron ore, not raw copper.
+            helper.setBlock(ORIGIN, Blocks.DEEPSLATE_IRON_ORE);
+            helper.setBlock(ORIGIN.east(), Blocks.RAW_IRON_BLOCK);
+            helper.setBlock(ORIGIN.east(2), Blocks.IRON_ORE);
+            helper.setBlock(ORIGIN.north(), Blocks.RAW_COPPER_BLOCK);
+
+            destroyOrigin(helper, player);
+
+            helper.assertBlockNotPresent(Blocks.DEEPSLATE_IRON_ORE, ORIGIN);
+            helper.assertBlockNotPresent(Blocks.RAW_IRON_BLOCK, ORIGIN.east());
+            helper.assertBlockNotPresent(Blocks.IRON_ORE, ORIGIN.east(2));
+            helper.assertBlockPresent(Blocks.RAW_COPPER_BLOCK, ORIGIN.north());
+            helper.setBlock(ORIGIN.north(), Blocks.AIR);
+
+            // Raw iron block origin mines connected deepslate iron ore.
+            helper.setBlock(ORIGIN, Blocks.RAW_IRON_BLOCK);
+            helper.setBlock(ORIGIN.east(), Blocks.DEEPSLATE_IRON_ORE);
+
+            destroyOrigin(helper, player);
+
+            helper.assertBlockNotPresent(Blocks.RAW_IRON_BLOCK, ORIGIN);
+            helper.assertBlockNotPresent(Blocks.DEEPSLATE_IRON_ORE, ORIGIN.east());
+
+            // Copper ore mines connected raw copper block, not raw iron.
+            helper.setBlock(ORIGIN, Blocks.COPPER_ORE);
+            helper.setBlock(ORIGIN.east(), Blocks.RAW_COPPER_BLOCK);
+            helper.setBlock(ORIGIN.north(), Blocks.RAW_IRON_BLOCK);
+
+            destroyOrigin(helper, player);
+
+            helper.assertBlockNotPresent(Blocks.COPPER_ORE, ORIGIN);
+            helper.assertBlockNotPresent(Blocks.RAW_COPPER_BLOCK, ORIGIN.east());
+            helper.assertBlockPresent(Blocks.RAW_IRON_BLOCK, ORIGIN.north());
+            helper.setBlock(ORIGIN.north(), Blocks.AIR);
+
+            // Disabling betterOreVeinMining keeps raw iron blocks separate from iron ore.
+            config.betterOreVeinMining = false;
+            helper.setBlock(ORIGIN, Blocks.DEEPSLATE_IRON_ORE);
+            helper.setBlock(ORIGIN.east(), Blocks.RAW_IRON_BLOCK);
+
+            destroyOrigin(helper, player);
+
+            helper.assertBlockNotPresent(Blocks.DEEPSLATE_IRON_ORE, ORIGIN);
+            helper.assertBlockPresent(Blocks.RAW_IRON_BLOCK, ORIGIN.east());
+        } finally {
+            snapshot.restore(config);
+            resetPlayer(player);
+        }
+        helper.succeed();
+    }
+
     public static void denyTagOverridesAllowedBlock(final GameTestHelper helper) {
         final VeinMinerConfig config = VeinMinerConfigManager.getConfig();
         final ConfigSnapshot snapshot = new ConfigSnapshot(config);

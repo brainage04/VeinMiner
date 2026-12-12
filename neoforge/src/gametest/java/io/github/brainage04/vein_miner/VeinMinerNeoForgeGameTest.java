@@ -117,6 +117,10 @@ public final class VeinMinerNeoForgeGameTest {
                 VeinMinerPolicyGameTests::betterTreeMiningConnectsStrippedWoodFamily);
         register(
                 event,
+                "better_ore_mining_connects_raw_ore_blocks",
+                VeinMinerPolicyGameTests::betterOreMiningConnectsRawOreBlocks);
+        register(
+                event,
                 "selection_tag_commands_accept_namespaced_ids",
                 VeinMinerCommandGameTests::selectionTagCommandsAcceptNamespacedIds);
         register(

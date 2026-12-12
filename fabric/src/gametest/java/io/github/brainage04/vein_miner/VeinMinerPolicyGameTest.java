@@ -98,6 +98,11 @@ public class VeinMinerPolicyGameTest {
     }
 
     @GameTest
+    public void betterOreMiningConnectsRawOreBlocks(final GameTestHelper context) {
+        VeinMinerPolicyGameTests.betterOreMiningConnectsRawOreBlocks(context);
+    }
+
+    @GameTest
     public void selectionTagCommandsAcceptNamespacedIds(final GameTestHelper context) {
         VeinMinerCommandGameTests.selectionTagCommandsAcceptNamespacedIds(context);
     }
