@@ -58,17 +58,32 @@ def galleryOutputDir = project.hasProperty('galleryOutputDir')
 		? layout.projectDirectory.dir(project.property('galleryOutputDir').toString())
 		: layout.buildDirectory.dir('gallery')
 def galleryViewDistance = 10
-def explicitGalleryRoster = project.findProperty('galleryRoster')?.toString()
-def defaultGalleryRosterFile = new File(System.getProperty('user.home'), 'agent-work/gallery-roster.json')
-def galleryRosterFile = explicitGalleryRoster != null && !explicitGalleryRoster.isBlank()
-		? new File(explicitGalleryRoster)
-		: (defaultGalleryRosterFile.exists() ? defaultGalleryRosterFile : null)
-def galleryViewerName = 'Alex'
-if (galleryRosterFile != null && galleryRosterFile.isFile()) {
-	def parsedRoster = new groovy.json.JsonSlurper().parse(galleryRosterFile)
-	if (parsedRoster instanceof Map && parsedRoster.owner) {
-		galleryViewerName = parsedRoster.owner.toString()
+def resolveGalleryRoster = {
+	if (project.hasProperty('galleryRoster')) {
+		def explicit = project.property('galleryRoster')?.toString()
+		if (explicit == null || explicit.isBlank()) {
+			throw new org.gradle.api.GradleException('Gradle property galleryRoster must not be blank.')
+		}
+		def file = rootProject.file(explicit)
+		if (!file.isFile()) {
+			throw new org.gradle.api.GradleException("Gallery roster file does not exist: ${file.absolutePath}")
+		}
+		return file
 	}
+	def defaultFile = new File(System.getProperty('user.home'), 'agent-work/gallery-roster.json')
+	return defaultFile.isFile() ? defaultFile : null
+}
+def readGalleryOwner = { File rosterFile ->
+	def parsed
+	try {
+		parsed = new groovy.json.JsonSlurper().parse(rosterFile)
+	} catch (Exception exception) {
+		throw new org.gradle.api.GradleException("Failed to parse gallery roster JSON ${rosterFile.absolutePath}: ${exception.message}", exception)
+	}
+	if (!(parsed instanceof Map) || !(parsed.owner instanceof String) || parsed.owner.isBlank()) {
+		throw new org.gradle.api.GradleException("Gallery roster ${rosterFile.absolutePath} must define a non-blank string 'owner'.")
+	}
+	return parsed.owner
 }
 
 def galleryGameTestJar = tasks.register('galleryGameTestJar', Jar) {
@@ -135,8 +150,13 @@ tasks.register('captureGallery', ClientGameTestProductionRunTask) {
 			"-Dvein_miner.gallery.outputDir=${galleryOutputDir.get().asFile.absolutePath}",
 			"-Dvein_miner.gallery.viewDistance=${galleryViewDistance}"
 	)
-	if (galleryRosterFile != null) {
-		jvmArgs.add("-Dvein_miner.gallery.roster=${galleryRosterFile.absolutePath}")
-	}
-	programArgs.addAll('--username', galleryViewerName)
+	jvmArgs.addAll(providers.provider {
+		def rosterFile = resolveGalleryRoster()
+		rosterFile != null ? ["-Dvein_miner.gallery.roster=${rosterFile.absolutePath}"] : []
+	})
+	programArgs.addAll(providers.provider {
+		def rosterFile = resolveGalleryRoster()
+		def viewerName = rosterFile != null ? readGalleryOwner(rosterFile) : 'Alex'
+		['--username', viewerName]
+	})
 }

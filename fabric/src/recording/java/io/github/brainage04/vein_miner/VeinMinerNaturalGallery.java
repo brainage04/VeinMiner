@@ -47,6 +47,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptio
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState;
+import net.minecraft.client.resources.DefaultPlayerSkin;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
@@ -79,6 +80,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.player.PlayerSkin;
 import net.minecraft.world.food.FoodConstants;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -191,6 +193,8 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
     private static final float QUARTER_TURN_DEGREES = 90.0F;
     private static final float HALF_TURN_DEGREES = 180.0F;
     private static final double SYNC_DISTANCE_TOLERANCE = 1.0D;
+    private static final double CAMERA_LOCK_POS_TOLERANCE = 0.01D;
+    private static final float CAMERA_LOCK_ANGLE_TOLERANCE = 0.05F;
 
     private static final int BIOME_SEARCH_RADIUS = 4096;
     private static final int BIOME_HORIZONTAL_STEP = 32;
@@ -668,6 +672,7 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
                 });
         context.waitTicks(MID_SWING_TICKS);
         snapClientCamera(context, scene.cameraYaw(), JUNGLE_CAMERA_PITCH, SLOT_AXE_OR_ROD);
+        verifyCameraLocked(context, scene.cameraPos(), scene.cameraYaw(), JUNGLE_CAMERA_PITCH);
         clearHudNoise(context);
         captureShot(context, outputDir, SHOT_TREE_AFTER);
     }
@@ -919,6 +924,7 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
                 });
         context.waitTicks(MID_SWING_TICKS);
         snapClientCamera(context, scene.cameraYaw(), CAVE_CAMERA_PITCH, SLOT_PICKAXE);
+        verifyCameraLocked(context, scene.cameraPos(), scene.cameraYaw(), CAVE_CAMERA_PITCH);
         clearHudNoise(context);
         captureShot(context, outputDir, SHOT_VEIN_AFTER);
     }
@@ -1865,17 +1871,22 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
         final Direction rightDir = candidate.rightDir();
         final BlockPos cam = candidate.camFeet();
 
+        final Set<BlockPos> actorFloors = new HashSet<>();
+        actorFloors.add(candidate.minerBeforeFloor());
+        actorFloors.add(candidate.minerAfterFloor());
+        actorFloors.addAll(candidate.spectatorFloors());
+
         final int[][] floorOffsets = {
             {3, -4},
             {3, 4},
             {candidate.wallDistance() - 2, -4},
-            {candidate.wallDistance() - 2, 4}
+            {candidate.wallDistance() - 2, 5}
         };
         for (int[] offset : floorOffsets) {
             final BlockPos targetCol =
                     cam.relative(intoWall, offset[0]).relative(rightDir, offset[1]);
             final BlockPos floorAir = findCaveFloor(level, targetCol);
-            if (floorAir == null) {
+            if (floorAir == null || actorFloors.contains(floorAir)) {
                 continue;
             }
             final BlockPos support = floorAir.below();
@@ -2296,13 +2307,44 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
         }
     }
 
+    private static void verifyCameraLocked(
+            final ClientGameTestContext context,
+            final Vec3 expectedPos,
+            final float expectedYaw,
+            final float expectedPitch) {
+        context.runOnClient(
+                client -> {
+                    require(
+                            client.player != null,
+                            "Client player must be present for camera lock.");
+                    final double dist = client.player.position().distanceTo(expectedPos);
+                    final float yawDelta =
+                            Math.abs(Mth.wrapDegrees(client.player.getYRot() - expectedYaw));
+                    final float pitchDelta = Math.abs(client.player.getXRot() - expectedPitch);
+                    require(
+                            dist <= CAMERA_LOCK_POS_TOLERANCE
+                                    && yawDelta <= CAMERA_LOCK_ANGLE_TOLERANCE
+                                    && pitchDelta <= CAMERA_LOCK_ANGLE_TOLERANCE,
+                            "Camera drifted before after-shot (dist="
+                                    + dist
+                                    + ", yawDelta="
+                                    + yawDelta
+                                    + ", pitchDelta="
+                                    + pitchDelta
+                                    + ").");
+                });
+    }
+
     private static GalleryRoster loadGalleryRoster(final String viewerName) {
         final String rosterPath = System.getProperty(ROSTER_PROPERTY);
-        if (rosterPath == null || rosterPath.isBlank()) {
+        if (rosterPath == null) {
             final List<GameProfile> defaults =
                     DEFAULT_BOT_NAMES.stream().map(UUIDUtil::createOfflineProfile).toList();
             return new GalleryRoster(defaults, defaults);
         }
+        require(
+                !rosterPath.isBlank(),
+                "System property " + ROSTER_PROPERTY + " must not be blank.");
         final Path file = Path.of(rosterPath);
         require(Files.isRegularFile(file), "Gallery roster file does not exist: " + file);
         final String raw;
@@ -2320,7 +2362,7 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
                 "Gallery roster JSON must contain a 'players' array: " + file);
         final String ownerName =
                 object.has("owner") && !object.get("owner").isJsonNull()
-                        ? object.get("owner").getAsString()
+                        ? requireJsonString(object, "owner", file)
                         : viewerName;
 
         final List<GameProfile> friends = new ArrayList<>();
@@ -2402,12 +2444,15 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
         context.runOnClient(
                 client -> {
                     for (GameProfile profile : textured) {
-                        final Optional<?> loaded =
+                        final Optional<PlayerSkin> loaded =
                                 client.getSkinManager().get(profile).getNow(Optional.empty());
                         require(
-                                loaded.isPresent(),
-                                "Failed to download and register Mojang skin for "
-                                        + profile.name());
+                                loaded.isPresent()
+                                        && loaded.get().secure()
+                                        && !loaded.get()
+                                                .body()
+                                                .equals(DefaultPlayerSkin.get(profile).body()),
+                                "Failed to load verified Mojang skin for " + profile.name());
                     }
                 });
     }

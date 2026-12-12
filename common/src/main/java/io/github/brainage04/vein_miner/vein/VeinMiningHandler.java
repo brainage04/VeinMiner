@@ -101,6 +101,10 @@ public final class VeinMiningHandler {
 
         final ServerLevel level = pending.level;
         final ServerChunkCache chunkSource = level.getChunkSource();
+        final Set<String> originOreFamilies =
+                category == EnumBlockCategory.ORE && config.betterOreVeinMining
+                        ? conventionOreFamilies(pending.originState)
+                        : Set.of();
         final LongArrayList connected =
                 VeinSearch.connectedBlocks(
                         pending.originPos,
@@ -120,7 +124,11 @@ public final class VeinMiningHandler {
                                     && VeinMinerPlayerSettings.allowsBlock(
                                             pending.player, neighborState)
                                     && isEquivalentTarget(
-                                            pending.originState, neighborState, category, config);
+                                            pending.originState,
+                                            neighborState,
+                                            category,
+                                            config,
+                                            originOreFamilies);
                         });
 
         miningVein = true;
@@ -138,7 +146,12 @@ public final class VeinMiningHandler {
                 final ItemStack currentTool = pending.player.getMainHandItem();
                 if (!selection.allows(targetState)
                         || !VeinMinerPlayerSettings.allowsBlock(pending.player, targetState)
-                        || !isEquivalentTarget(pending.originState, targetState, category, config)
+                        || !isEquivalentTarget(
+                                pending.originState,
+                                targetState,
+                                category,
+                                config,
+                                originOreFamilies)
                         || currentTool.isEmpty()
                         || !currentTool.isCorrectToolForDrops(targetState)
                         || !canAffordAdditionalBlock(currentTool, config)) {
@@ -174,7 +187,8 @@ public final class VeinMiningHandler {
             final BlockState origin,
             final BlockState candidate,
             final EnumBlockCategory category,
-            final VeinMinerConfig config) {
+            final VeinMinerConfig config,
+            final Set<String> originOreFamilies) {
         if (config.category(candidate) != category) {
             return false;
         }
@@ -182,14 +196,17 @@ public final class VeinMiningHandler {
             return true;
         }
         return switch (category) {
-            case ORE -> config.betterOreVeinMining && sameOreFamily(origin, candidate);
+            case ORE ->
+                    config.betterOreVeinMining
+                            && sameOreFamily(origin, candidate, originOreFamilies);
             case TREE -> config.betterTreeVeinMining && sameWoodFamily(origin, candidate);
             case OTHER -> false;
         };
     }
 
-    private static boolean sameOreFamily(final BlockState first, final BlockState second) {
-        if (sharesConventionOreFamily(first, second)) {
+    private static boolean sameOreFamily(
+            final BlockState first, final BlockState second, final Set<String> firstOreFamilies) {
+        if (sharesConventionOreFamily(firstOreFamilies, second)) {
             return true;
         }
         final Identifier firstId = blockId(first);
@@ -200,8 +217,7 @@ public final class VeinMiningHandler {
     }
 
     private static boolean sharesConventionOreFamily(
-            final BlockState first, final BlockState second) {
-        final Set<String> firstFamilies = conventionOreFamilies(first);
+            final Set<String> firstFamilies, final BlockState second) {
         if (firstFamilies.isEmpty()) {
             return false;
         }
