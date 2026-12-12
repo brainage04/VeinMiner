@@ -1,12 +1,14 @@
 package io.github.brainage04.vein_miner;
 
+import com.google.common.collect.ImmutableMultimap;
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.authlib.GameProfile;
+import com.mojang.authlib.properties.Property;
+import com.mojang.authlib.properties.PropertyMap;
 import com.mojang.datafixers.util.Pair;
-import com.mojang.serialization.DataResult;
-import com.mojang.serialization.JsonOps;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestCommands;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestServers;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestWaits;
@@ -33,9 +35,11 @@ import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.PriorityQueue;
 import java.util.Properties;
 import java.util.Set;
+import java.util.UUID;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
@@ -64,7 +68,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.tags.BlockTags;
-import net.minecraft.util.ExtraCodecs;
 import net.minecraft.util.Mth;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
@@ -261,8 +264,8 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
         final Path outputDir = Path.of(requireProperty(OUTPUT_DIR_PROPERTY));
         final int viewDistance = parsePositiveIntProperty(VIEW_DISTANCE_PROPERTY);
         final int chunkWindowRadius = Math.max(1, viewDistance - CHUNK_WINDOW_MARGIN);
-        final List<GameProfile> botProfiles = loadBotProfiles();
         final String playerName = context.computeOnClient(client -> client.getUser().getName());
+        final GalleryRoster roster = loadGalleryRoster(playerName);
 
         context.runOnClient(
                 client -> {
@@ -310,23 +313,14 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
                                             jungle.cameraYaw(),
                                             JUNGLE_CAMERA_PITCH));
 
-                            for (GameProfile profile : botProfiles) {
-                                bots.add(GalleryBot.join(minecraftServer, level, profile));
-                            }
-                            for (GalleryBot bot : bots) {
-                                VeinMinerPlayerSettings.setEnabled(bot.player(), true);
-                                VeinMinerPlayerSettings.setActivationMode(
-                                        bot.player(), EnumActivationMode.WHILE_SNEAKING);
-                                VeinMinerPlayerSettings.setPersonalWhitelistEnabled(
-                                        bot.player(), false);
-                            }
+                            joinBots(minecraftServer, level, roster.jungleBots(), bots);
                         });
 
                 ClientGameTestServers.connectToDedicatedServer(
                         context, server, "VeinMiner Natural Gallery");
                 connected = true;
                 ClientGameTestServers.assertClientWorldAndPlayerAvailable(context);
-                waitForBotSkins(context, botProfiles);
+                waitForBotSkins(context, roster.jungleBots());
                 context.runOnClient(
                         client -> {
                             client.options.renderDistance().set(viewDistance);
@@ -345,6 +339,21 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
                         jungleHolder[0],
                         chunkWindowRadius,
                         outputDir);
+
+                if (!roster.caveBots().equals(roster.jungleBots())) {
+                    server.runOnServer(
+                            minecraftServer -> {
+                                closeAllBots(bots);
+                                bots.clear();
+                                joinBots(
+                                        minecraftServer,
+                                        minecraftServer.overworld(),
+                                        roster.caveBots(),
+                                        bots);
+                            });
+                    waitForBotSkins(context, roster.caveBots());
+                }
+
                 captureIronVeinPair(
                         context,
                         server,
@@ -391,6 +400,7 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
                 "simulation-distance", Integer.toString(GALLERY_SIMULATION_DISTANCE));
         properties.setProperty("spawn-protection", "0");
         properties.setProperty("difficulty", "peaceful");
+        properties.setProperty("white-list", "false");
         properties.setProperty("max-players", Integer.toString(MAX_PLAYERS));
         properties.setProperty("max-tick-time", "-1");
         return properties;
@@ -1304,18 +1314,20 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
             final Vec3 actorPos,
             final Set<BlockPos> ownLogs) {
         final Vec3 camEye = camPos.add(0.0D, Avatar.DEFAULT_EYE_HEIGHT, 0.0D);
-        final Vec3 actorChest = actorPos.add(0.0D, 1.2D, 0.0D);
-        for (double frac = 0.08D; frac <= 0.90D; frac += 0.05D) {
-            final BlockPos check = BlockPos.containing(camEye.lerp(actorChest, frac));
-            if (ownLogs.contains(check)) {
-                return false;
-            }
-            final BlockState state = level.getBlockState(check);
-            if (state.is(BlockTags.LOGS)
-                    || (!isPassable(state)
-                            && !state.is(BlockTags.LEAVES)
-                            && !state.is(Blocks.VINE))) {
-                return false;
+        for (double heightOffset : new double[] {0.45D, 1.2D}) {
+            final Vec3 actorTarget = actorPos.add(0.0D, heightOffset, 0.0D);
+            for (double frac = 0.08D; frac <= 0.90D; frac += 0.05D) {
+                final BlockPos check = BlockPos.containing(camEye.lerp(actorTarget, frac));
+                if (ownLogs.contains(check)) {
+                    return false;
+                }
+                final BlockState state = level.getBlockState(check);
+                if (state.is(BlockTags.LOGS)
+                        || (!isPassable(state)
+                                && !state.is(BlockTags.LEAVES)
+                                && !state.is(Blocks.VINE))) {
+                    return false;
+                }
             }
         }
         return true;
@@ -1355,7 +1367,12 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
                                 continue;
                             }
                             final BlockState state = level.getBlockState(pos);
+                            final boolean isBushLog =
+                                    state.is(Blocks.JUNGLE_LOG)
+                                            && !level.getBlockState(pos.above())
+                                                    .is(Blocks.JUNGLE_LOG);
                             if (state.is(BlockTags.LEAVES)
+                                    || isBushLog
                                     || state.is(Blocks.VINE)
                                     || state.is(Blocks.BAMBOO)
                                     || state.is(Blocks.LARGE_FERN)
@@ -1578,7 +1595,7 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
         final BlockPos specRightBackFloor =
                 findActorCaveFloor(
                         level,
-                        wallCenter.relative(towardCam, 3).relative(rightDir, 3),
+                        wallCenter.relative(towardCam, 2).relative(rightDir, 4),
                         camFeet.getY());
         if (minerBeforeFloor == null
                 || minerAfterFloor == null
@@ -2264,10 +2281,27 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
                 });
     }
 
-    private static List<GameProfile> loadBotProfiles() {
+    private static void joinBots(
+            final MinecraftServer server,
+            final ServerLevel level,
+            final List<GameProfile> profiles,
+            final List<GalleryBot> bots) {
+        for (GameProfile profile : profiles) {
+            final GalleryBot bot = GalleryBot.join(server, level, profile);
+            VeinMinerPlayerSettings.setEnabled(bot.player(), true);
+            VeinMinerPlayerSettings.setActivationMode(
+                    bot.player(), EnumActivationMode.WHILE_SNEAKING);
+            VeinMinerPlayerSettings.setPersonalWhitelistEnabled(bot.player(), false);
+            bots.add(bot);
+        }
+    }
+
+    private static GalleryRoster loadGalleryRoster(final String viewerName) {
         final String rosterPath = System.getProperty(ROSTER_PROPERTY);
         if (rosterPath == null || rosterPath.isBlank()) {
-            return DEFAULT_BOT_NAMES.stream().map(UUIDUtil::createOfflineProfile).toList();
+            final List<GameProfile> defaults =
+                    DEFAULT_BOT_NAMES.stream().map(UUIDUtil::createOfflineProfile).toList();
+            return new GalleryRoster(defaults, defaults);
         }
         final Path file = Path.of(rosterPath);
         require(Files.isRegularFile(file), "Gallery roster file does not exist: " + file);
@@ -2284,28 +2318,66 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
         require(
                 playersElement != null && playersElement.isJsonArray(),
                 "Gallery roster JSON must contain a 'players' array: " + file);
-        final DataResult<List<GameProfile>> decoded =
-                ExtraCodecs.AUTHLIB_GAME_PROFILE.listOf().parse(JsonOps.INSTANCE, playersElement);
-        final List<GameProfile> profiles =
-                decoded.result()
-                        .orElseThrow(
-                                () ->
-                                        new AssertionError(
-                                                "Invalid player profiles in gallery roster "
-                                                        + file
-                                                        + ": "
-                                                        + decoded.error()
-                                                                .map(DataResult.Error::message)
-                                                                .orElse("unknown error")));
+        final String ownerName =
+                object.has("owner") && !object.get("owner").isJsonNull()
+                        ? object.get("owner").getAsString()
+                        : viewerName;
+
+        final List<GameProfile> friends = new ArrayList<>();
+        final JsonArray array = playersElement.getAsJsonArray();
+        for (JsonElement element : array) {
+            require(
+                    element.isJsonObject(),
+                    "Every player entry in gallery roster must be an object: " + file);
+            final GameProfile profile = parseRosterPlayer(element.getAsJsonObject(), file);
+            if (!profile.name().equalsIgnoreCase(viewerName)
+                    && !profile.name().equalsIgnoreCase(ownerName)) {
+                friends.add(profile);
+            }
+        }
         require(
-                profiles.size() >= BOT_COUNT,
+                friends.size() >= BOT_COUNT,
                 "Gallery roster "
                         + file
                         + " must provide at least "
                         + BOT_COUNT
-                        + " players, found "
-                        + profiles.size());
-        return List.copyOf(profiles.subList(0, BOT_COUNT));
+                        + " non-viewer players, found "
+                        + friends.size());
+        final List<GameProfile> jungleBots = List.copyOf(friends.subList(0, BOT_COUNT));
+        final List<GameProfile> caveBots =
+                friends.size() >= BOT_COUNT * 2
+                        ? List.copyOf(friends.subList(BOT_COUNT, BOT_COUNT * 2))
+                        : jungleBots;
+        return new GalleryRoster(jungleBots, caveBots);
+    }
+
+    private static GameProfile parseRosterPlayer(final JsonObject entry, final Path file) {
+        final String name = requireJsonString(entry, "name", file);
+        final String uuidRaw = requireJsonString(entry, "uuid", file);
+        final UUID uuid;
+        try {
+            uuid = UUID.fromString(uuidRaw);
+        } catch (IllegalArgumentException exception) {
+            throw new AssertionError(
+                    "Invalid UUID '" + uuidRaw + "' for player " + name + " in " + file, exception);
+        }
+        final String texturesValue = requireJsonString(entry, "textures_value", file);
+        final String texturesSignature = requireJsonString(entry, "textures_signature", file);
+        final ImmutableMultimap.Builder<String, Property> properties = ImmutableMultimap.builder();
+        properties.put("textures", new Property("textures", texturesValue, texturesSignature));
+        return new GameProfile(uuid, name, new PropertyMap(properties.build()));
+    }
+
+    private static String requireJsonString(
+            final JsonObject object, final String field, final Path file) {
+        final JsonElement element = object.get(field);
+        require(
+                element != null
+                        && element.isJsonPrimitive()
+                        && element.getAsJsonPrimitive().isString()
+                        && !element.getAsString().isBlank(),
+                "Missing or invalid string field '" + field + "' in gallery roster " + file);
+        return element.getAsString();
     }
 
     private static void waitForBotSkins(
@@ -2327,6 +2399,17 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
                     return true;
                 },
                 SKIN_LOAD_TIMEOUT_TICKS);
+        context.runOnClient(
+                client -> {
+                    for (GameProfile profile : textured) {
+                        final Optional<?> loaded =
+                                client.getSkinManager().get(profile).getNow(Optional.empty());
+                        require(
+                                loaded.isPresent(),
+                                "Failed to download and register Mojang skin for "
+                                        + profile.name());
+                    }
+                });
     }
 
     private static void waitForPlayerAt(final ClientGameTestContext context, final Vec3 target) {
@@ -2546,6 +2629,8 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
             Vec3 minerBeforePos,
             Vec3 minerAfterPos,
             List<Vec3> spectatorPositions) {}
+
+    private record GalleryRoster(List<GameProfile> jungleBots, List<GameProfile> caveBots) {}
 
     private record SyncedItemCheck(int entityId, Item expectedItem) {}
 

@@ -66,8 +66,8 @@ def galleryRosterFile = explicitGalleryRoster != null && !explicitGalleryRoster.
 def galleryViewerName = 'Alex'
 if (galleryRosterFile != null && galleryRosterFile.isFile()) {
 	def parsedRoster = new groovy.json.JsonSlurper().parse(galleryRosterFile)
-	if (parsedRoster instanceof Map && parsedRoster.viewer instanceof Map && parsedRoster.viewer.name) {
-		galleryViewerName = parsedRoster.viewer.name.toString()
+	if (parsedRoster instanceof Map && parsedRoster.owner) {
+		galleryViewerName = parsedRoster.owner.toString()
 	}
 }
 
