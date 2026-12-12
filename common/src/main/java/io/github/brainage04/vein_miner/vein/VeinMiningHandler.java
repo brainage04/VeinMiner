@@ -5,6 +5,8 @@ import io.github.brainage04.vein_miner.config.VeinMinerConfig.EnumBlockCategory;
 import io.github.brainage04.vein_miner.config.VeinMinerConfigManager;
 import io.github.brainage04.vein_miner.player.VeinMinerPlayerSettings;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
+import java.util.HashSet;
+import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
@@ -19,6 +21,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 public final class VeinMiningHandler {
+    private static final String CONVENTION_TAG_NAMESPACE = "c";
+    private static final String CONVENTION_ORE_TAG_PREFIX = "ores/";
+    private static final String CONVENTION_RAW_STORAGE_TAG_PREFIX = "storage_blocks/raw_";
     private static final ThreadLocal<MiningContext> MINING_CONTEXT = new ThreadLocal<>();
     private static PendingVein pendingVein;
     private static boolean miningVein;
@@ -184,11 +189,54 @@ public final class VeinMiningHandler {
     }
 
     private static boolean sameOreFamily(final BlockState first, final BlockState second) {
+        if (sharesConventionOreFamily(first, second)) {
+            return true;
+        }
         final Identifier firstId = blockId(first);
         final Identifier secondId = blockId(second);
         return firstId.getNamespace().equals(secondId.getNamespace())
                 && stripPrefix(firstId.getPath(), "deepslate_")
                         .equals(stripPrefix(secondId.getPath(), "deepslate_"));
+    }
+
+    private static boolean sharesConventionOreFamily(
+            final BlockState first, final BlockState second) {
+        final Set<String> firstFamilies = conventionOreFamilies(first);
+        if (firstFamilies.isEmpty()) {
+            return false;
+        }
+        return second.tags()
+                .map(tag -> oreFamilyFromTag(tag.location()))
+                .anyMatch(family -> family != null && firstFamilies.contains(family));
+    }
+
+    private static Set<String> conventionOreFamilies(final BlockState state) {
+        final Set<String> families = new HashSet<>();
+        state.tags()
+                .forEach(
+                        tag -> {
+                            final String family = oreFamilyFromTag(tag.location());
+                            if (family != null) {
+                                families.add(family);
+                            }
+                        });
+        return families;
+    }
+
+    static @Nullable String oreFamilyFromTag(final Identifier tagId) {
+        if (!CONVENTION_TAG_NAMESPACE.equals(tagId.getNamespace())) {
+            return null;
+        }
+        final String path = tagId.getPath();
+        final String family;
+        if (path.startsWith(CONVENTION_ORE_TAG_PREFIX)) {
+            family = path.substring(CONVENTION_ORE_TAG_PREFIX.length());
+        } else if (path.startsWith(CONVENTION_RAW_STORAGE_TAG_PREFIX)) {
+            family = path.substring(CONVENTION_RAW_STORAGE_TAG_PREFIX.length());
+        } else {
+            return null;
+        }
+        return family.isEmpty() || family.indexOf('/') >= 0 ? null : family;
     }
 
     private static boolean sameWoodFamily(final BlockState first, final BlockState second) {

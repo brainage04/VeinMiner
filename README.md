@@ -4,9 +4,9 @@ Vein Miner is a server-side Fabric and NeoForge mod for Minecraft 26.3 that mine
 
 ## Features
 
-- Global and per-player block and block category matching (`#vein_miner:ores` and `#vein_miner:trees`) - those tags include `#c:ores` and `#minecraft:logs` respectively
+- Global and per-player block and block category matching (`#vein_miner:ores` and `#vein_miner:trees`) - those tags include `#c:ores`, `#c:storage_blocks/raw_iron`, `#c:storage_blocks/raw_copper`, and `#minecraft:logs`
 - Works with directly adjacent faces (6), faces + edges (18), or faces + edges + corners (3x3 - 26)
-- Groups normal + deepslate ore variants and log + wood variants
+- Groups normal + deepslate + raw ore variants and log + wood variants
 - Durability and exhaustion costs
 - Fast leaf decay
 - Accounts for spawn protection, world border, unloaded chunks and statistics correctly
@@ -42,7 +42,7 @@ Operator-only controls are under `/veinminer admin`:
 - `/veinminer admin durability minimum_remaining <points>` - the durability the tool keeps, so mining stops before it drops below this (default: 1)
 - `/veinminer admin durability protect_tool enable | disable` - when disabled, vein mining carries on even if the tool would break
 - `/veinminer admin exhaustion <amount>` - the hunger exhaustion each extra block adds (default: 0.005)
-- `/veinminer admin better_ores enable | disable` - when enabled, mining an ore also mines its deepslate or normal variant
+- `/veinminer admin better_ores enable | disable` - when enabled, mining an ore also mines its deepslate, normal, and matching raw ore block variants
 - `/veinminer admin better_trees enable | disable` - when enabled, mining a log also mines the same tree's wood and stripped blocks
 - `/veinminer admin fast_leaf_decay enable | disable`
 - `/veinminer admin fast_leaf_decay multiplier <amount>` - how many times faster leaves left without a tree decay, from 1 to 1000 (default: 100)

@@ -1,6 +1,8 @@
 {
   "replace": false,
   "values": [
-    "#c:ores"
+    "#c:ores",
+    "#c:storage_blocks/raw_iron",
+    "#c:storage_blocks/raw_copper"
   ]
 }
