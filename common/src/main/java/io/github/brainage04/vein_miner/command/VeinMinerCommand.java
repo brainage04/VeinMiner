@@ -198,8 +198,7 @@ public final class VeinMinerCommand {
                                 .then(
                                         literal("status")
                                                 .executes(
-                                                        context ->
-                                                                showLimits(context.getSource())))
+                                                        context -> showLimits(context.getSource())))
                                 .then(
                                         valueSetting(
                                                 "ore",
@@ -239,8 +238,7 @@ public final class VeinMinerCommand {
                                 .then(
                                         literal("status")
                                                 .executes(
-                                                        context ->
-                                                                showCosts(context.getSource())))
+                                                        context -> showCosts(context.getSource())))
                                 .then(
                                         valueSetting(
                                                 "cost",
@@ -322,8 +320,7 @@ public final class VeinMinerCommand {
                                         literal("status")
                                                 .executes(
                                                         context ->
-                                                                showSelection(
-                                                                        context.getSource())))
+                                                                showSelection(context.getSource())))
                                 .then(
                                         literal("blocks")
                                                 .then(blockSelectionCommands("allow", block, false))
@@ -950,8 +947,7 @@ public final class VeinMinerCommand {
         return FEEDBACK.success(source, "Vein Miner config and player settings reloaded.", true);
     }
 
-    private static String failedFiles(
-            final boolean configReloaded, final boolean playersReloaded) {
+    private static String failedFiles(final boolean configReloaded, final boolean playersReloaded) {
         if (configReloaded) {
             return VeinMinerPlayerSettings.FILE_NAME;
         }
