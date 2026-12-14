@@ -12,74 +12,102 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 class VeinMinerConfigManagerTest {
-    // Written out from v1.0.1's VeinMinerConfig.defaultWhitelistBlocks(), independently of the
-    // copy the migration compares against.
-    private static final List<String> LEGACY_1_0_1_DEFAULT_WHITELIST =
-            List.of(
-                    "minecraft:coal_ore",
-                    "minecraft:iron_ore",
-                    "minecraft:gold_ore",
-                    "minecraft:copper_ore",
-                    "minecraft:diamond_ore",
-                    "minecraft:emerald_ore",
-                    "minecraft:lapis_ore",
-                    "minecraft:redstone_ore",
-                    "minecraft:deepslate_coal_ore",
-                    "minecraft:deepslate_iron_ore",
-                    "minecraft:deepslate_gold_ore",
-                    "minecraft:deepslate_copper_ore",
-                    "minecraft:deepslate_diamond_ore",
-                    "minecraft:deepslate_emerald_ore",
-                    "minecraft:deepslate_lapis_ore",
-                    "minecraft:deepslate_redstone_ore",
-                    "minecraft:nether_quartz_ore",
-                    "minecraft:nether_gold_ore",
-                    "minecraft:ancient_debris",
-                    "minecraft:oak_log",
-                    "minecraft:spruce_log",
-                    "minecraft:birch_log",
-                    "minecraft:jungle_log",
-                    "minecraft:acacia_log",
-                    "minecraft:dark_oak_log",
-                    "minecraft:pale_oak_log",
-                    "minecraft:mangrove_log",
-                    "minecraft:cherry_log",
-                    "minecraft:crimson_stem",
-                    "minecraft:warped_stem");
+    private static final Set<String> KEYS =
+            Set.of(
+                    "enabled",
+                    "default_mode",
+                    "adjacency",
+                    "limit_ore",
+                    "limit_tree",
+                    "limit_other",
+                    "durability_cost",
+                    "durability_minimum_remaining",
+                    "durability_protect_tool",
+                    "exhaustion",
+                    "better_ores",
+                    "better_trees",
+                    "fast_leaf_decay",
+                    "fast_leaf_decay_multiplier",
+                    "selection_blocks_allow",
+                    "selection_blocks_deny",
+                    "selection_tags_allow",
+                    "selection_tags_deny");
 
     @TempDir Path directory;
 
     @Test
-    void malformedLegacyLimitKeepsCategoryDefaultsAndRequestsRewrite() {
-        final VeinMinerConfig config = VeinMinerConfig.createDefault();
-        final var document =
-                JsonParser.parseString("{\"veinSize\":\"not-a-number\"}").getAsJsonObject();
+    void defaultFileUsesOneKeyPerCommandSetting() throws IOException {
+        VeinMinerConfigManager.initialize(this.directory);
 
-        assertTrue(VeinMinerConfigManager.migrateLegacyVeinSize(document, config));
-        assertEquals(VeinMinerConfig.DEFAULT_MAX_ORE_BLOCKS, config.maxOreBlocks);
-        assertEquals(VeinMinerConfig.DEFAULT_MAX_TREE_BLOCKS, config.maxTreeBlocks);
-        assertEquals(VeinMinerConfig.DEFAULT_MAX_OTHER_BLOCKS, config.maxOtherBlocks);
+        final JsonObject saved =
+                JsonParser.parseString(Files.readString(this.directory.resolve("vein_miner.json")))
+                        .getAsJsonObject();
+        assertEquals(KEYS, saved.keySet());
     }
 
     @Test
-    void numericLegacyLimitMigratesAllCategoryLimits() {
-        final VeinMinerConfig config = VeinMinerConfig.createDefault();
-        final var document = JsonParser.parseString("{\"veinSize\":42}").getAsJsonObject();
+    void everyKeyIsReadFromTheFile() throws IOException {
+        final JsonObject document = new JsonObject();
+        document.addProperty("enabled", false);
+        document.addProperty("default_mode", "always");
+        document.addProperty("adjacency", "faces");
+        document.addProperty("limit_ore", 11);
+        document.addProperty("limit_tree", 12);
+        document.addProperty("limit_other", 13);
+        document.addProperty("durability_cost", 2);
+        document.addProperty("durability_minimum_remaining", 3);
+        document.addProperty("durability_protect_tool", false);
+        document.addProperty("exhaustion", 0.5F);
+        document.addProperty("better_ores", false);
+        document.addProperty("better_trees", false);
+        document.addProperty("fast_leaf_decay", false);
+        document.addProperty("fast_leaf_decay_multiplier", 7);
+        document.add("selection_blocks_allow", array("minecraft:diamond_ore"));
+        document.add("selection_blocks_deny", array("minecraft:stone"));
+        document.add("selection_tags_allow", array("minecraft:logs"));
+        document.add("selection_tags_deny", array("minecraft:planks"));
+        assertEquals(KEYS, document.keySet());
+        Files.writeString(this.directory.resolve("vein_miner.json"), document.toString());
 
-        assertTrue(VeinMinerConfigManager.migrateLegacyVeinSize(document, config));
-        assertEquals(42, config.maxOreBlocks);
-        assertEquals(42, config.maxTreeBlocks);
-        assertEquals(42, config.maxOtherBlocks);
+        VeinMinerConfigManager.initialize(this.directory);
+
+        final VeinMinerConfig config = VeinMinerConfigManager.getConfig();
+        assertFalse(config.enableVeinMining);
+        assertEquals(EnumActivationMode.ALWAYS, config.defaultActivationMode);
+        assertEquals(EnumAdjacencyMode.FACES, config.adjacencyMode);
+        assertEquals(11, config.maxOreBlocks);
+        assertEquals(12, config.maxTreeBlocks);
+        assertEquals(13, config.maxOtherBlocks);
+        assertEquals(2, config.durabilityCostPerBlock);
+        assertEquals(3, config.minimumRemainingDurability);
+        assertFalse(config.stopBeforeBreakingTool);
+        assertEquals(0.5F, config.exhaustionCostPerBlock);
+        assertFalse(config.betterOreVeinMining);
+        assertFalse(config.betterTreeVeinMining);
+        assertFalse(config.fastLeafDecayEnabled);
+        assertEquals(7, config.leafDecaySpeedMultiplier);
+        assertEquals(List.of("minecraft:diamond_ore"), List.copyOf(config.whitelist));
+        assertEquals(List.of("minecraft:stone"), List.copyOf(config.deniedBlocks));
+        assertEquals(List.of("minecraft:logs"), List.copyOf(config.allowedTags));
+        assertEquals(List.of("minecraft:planks"), List.copyOf(config.deniedTags));
+    }
+
+    private static JsonArray array(final String... values) {
+        final JsonArray array = new JsonArray();
+        for (final String value : values) {
+            array.add(value);
+        }
+        return array;
     }
 
     @Test
-    void configWrittenByThePreviousVersionLoadsAndSavesWithALineBreak() throws IOException {
-        // The previous version wrote the config with this Gson and no trailing newline; ConfigFile
-        // writes the same document and ends it with a line break.
+    void savedConfigLoadsAndSavesWithALineBreak() throws IOException {
+        // ConfigFile writes the same document as this Gson and ends it with a line break.
         final VeinMinerConfig written = VeinMinerConfig.createDefault();
         written.maxOreBlocks = 17;
         final String previous =
@@ -98,84 +126,11 @@ class VeinMinerConfigManagerTest {
     }
 
     @Test
-    void legacyVeinSizeFileIsMigratedAndRewritten() throws IOException {
-        final Path path = this.directory.resolve("vein_miner.json");
-        Files.writeString(path, "{\"veinSize\": 12}");
-
-        VeinMinerConfigManager.initialize(this.directory);
-        assertEquals(12, VeinMinerConfigManager.getConfig().maxOreBlocks);
-        final var rewritten = JsonParser.parseString(Files.readString(path)).getAsJsonObject();
-        assertEquals(12, rewritten.get("maxTreeBlocks").getAsInt());
-    }
-
-    @Test
-    void legacyCustomWhitelistStaysTheCompleteSelection() throws IOException {
-        final Path path = this.directory.resolve("vein_miner.json");
-        Files.writeString(path, "{\"veinSize\":64,\"whitelist\":[\"minecraft:diamond_ore\"]}");
-
-        VeinMinerConfigManager.initialize(this.directory);
-        final VeinMinerConfig config = VeinMinerConfigManager.getConfig();
-        assertEquals(List.of("minecraft:diamond_ore"), List.copyOf(config.whitelist));
-        assertEquals(List.of(), List.copyOf(config.allowedTags));
-        final var rewritten = JsonParser.parseString(Files.readString(path)).getAsJsonObject();
-        assertEquals(0, rewritten.getAsJsonArray("allowedTags").size());
-    }
-
-    @Test
-    void legacyDefaultWhitelistKeepsTheDefaultTags() throws IOException {
-        final Path path = this.directory.resolve("vein_miner.json");
-        final JsonObject legacy = new JsonObject();
-        legacy.addProperty("veinSize", 128);
-        final JsonArray whitelist = new JsonArray();
-        LEGACY_1_0_1_DEFAULT_WHITELIST.forEach(whitelist::add);
-        legacy.add("whitelist", whitelist);
-        Files.writeString(path, legacy.toString());
-
-        VeinMinerConfigManager.initialize(this.directory);
-        assertEquals(
-                List.copyOf(VeinMinerConfig.createDefault().allowedTags),
-                List.copyOf(VeinMinerConfigManager.getConfig().allowedTags));
-    }
-
-    @Test
-    void legacyFileWithoutAWhitelistKeepsTheDefaultTags() throws IOException {
-        final Path path = this.directory.resolve("vein_miner.json");
-        Files.writeString(path, "{\"veinSize\":64}");
-
-        VeinMinerConfigManager.initialize(this.directory);
-        assertEquals(
-                List.copyOf(VeinMinerConfig.createDefault().allowedTags),
-                List.copyOf(VeinMinerConfigManager.getConfig().allowedTags));
-    }
-
-    @Test
-    void currentConfigWithoutAllowedTagsIsNotTreatedAsLegacy() throws IOException {
-        final Path path = this.directory.resolve("vein_miner.json");
-        Files.writeString(path, "{\"maxOreBlocks\":12,\"whitelist\":[\"minecraft:diamond_ore\"]}");
-
-        VeinMinerConfigManager.initialize(this.directory);
-        assertEquals(
-                List.copyOf(VeinMinerConfig.createDefault().allowedTags),
-                List.copyOf(VeinMinerConfigManager.getConfig().allowedTags));
-    }
-
-    @Test
-    void whitelistWithoutVeinSizeIsNotTreatedAsLegacy() throws IOException {
-        final Path path = this.directory.resolve("vein_miner.json");
-        Files.writeString(path, "{\"whitelist\":[\"minecraft:diamond_ore\"]}");
-
-        VeinMinerConfigManager.initialize(this.directory);
-        assertEquals(
-                List.copyOf(VeinMinerConfig.createDefault().allowedTags),
-                List.copyOf(VeinMinerConfigManager.getConfig().allowedTags));
-    }
-
-    @Test
     void configWithAllowedTagsKeepsThem() throws IOException {
         final Path path = this.directory.resolve("vein_miner.json");
         Files.writeString(
                 path,
-                "{\"whitelist\":[\"minecraft:diamond_ore\"],\"allowedTags\":[\"minecraft:logs\"]}");
+                "{\"selection_blocks_allow\":[\"minecraft:diamond_ore\"],\"selection_tags_allow\":[\"minecraft:logs\"]}");
 
         VeinMinerConfigManager.initialize(this.directory);
         assertEquals(
@@ -186,14 +141,14 @@ class VeinMinerConfigManagerTest {
     @Test
     void configThatFailedToLoadIsNotOverwrittenUntilAReloadSucceeds() throws IOException {
         final Path path = this.directory.resolve("vein_miner.json");
-        Files.writeString(path, "{\"maxOreBlocks\": ");
+        Files.writeString(path, "{\"limit_ore\": ");
 
         VeinMinerConfigManager.initialize(this.directory);
         VeinMinerConfigManager.getConfig().maxOreBlocks = 5;
         assertFalse(VeinMinerConfigManager.saveToDisk());
-        assertEquals("{\"maxOreBlocks\": ", Files.readString(path));
+        assertEquals("{\"limit_ore\": ", Files.readString(path));
 
-        Files.writeString(path, "{\"maxOreBlocks\": 9}");
+        Files.writeString(path, "{\"limit_ore\": 9}");
         assertTrue(VeinMinerConfigManager.reloadFromDisk());
         assertEquals(9, VeinMinerConfigManager.getConfig().maxOreBlocks);
         assertTrue(VeinMinerConfigManager.saveToDisk());
@@ -202,10 +157,10 @@ class VeinMinerConfigManagerTest {
     @Test
     void reloadOfAnUnreadableFileKeepsTheValuesInEffect() throws IOException {
         final Path path = this.directory.resolve("vein_miner.json");
-        Files.writeString(path, "{\"maxOreBlocks\": 9}");
+        Files.writeString(path, "{\"limit_ore\": 9}");
         VeinMinerConfigManager.initialize(this.directory);
 
-        final String broken = "{\"maxOreBlocks\": ";
+        final String broken = "{\"limit_ore\": ";
         Files.writeString(path, broken);
         assertFalse(VeinMinerConfigManager.reloadFromDisk());
         assertEquals(9, VeinMinerConfigManager.getConfig().maxOreBlocks);

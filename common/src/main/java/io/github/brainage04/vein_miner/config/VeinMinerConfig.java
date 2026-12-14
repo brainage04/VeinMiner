@@ -1,5 +1,6 @@
 package io.github.brainage04.vein_miner.config;
 
+import com.google.gson.annotations.SerializedName;
 import io.github.brainage04.vein_miner.VeinMiner;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -29,23 +30,58 @@ public final class VeinMinerConfig {
     public static final TagKey<Block> ORE_CATEGORY_TAG = blockTag("ores");
     public static final TagKey<Block> TREE_CATEGORY_TAG = blockTag("trees");
 
+    @SerializedName("enabled")
     public boolean enableVeinMining = true;
+
+    @SerializedName("default_mode")
     public EnumActivationMode defaultActivationMode = EnumActivationMode.WHILE_SNEAKING;
+
+    @SerializedName("adjacency")
     public EnumAdjacencyMode adjacencyMode = EnumAdjacencyMode.FACES_EDGES_CORNERS;
+
+    @SerializedName("limit_ore")
     public int maxOreBlocks = DEFAULT_MAX_ORE_BLOCKS;
+
+    @SerializedName("limit_tree")
     public int maxTreeBlocks = DEFAULT_MAX_TREE_BLOCKS;
+
+    @SerializedName("limit_other")
     public int maxOtherBlocks = DEFAULT_MAX_OTHER_BLOCKS;
+
+    @SerializedName("better_ores")
     public boolean betterOreVeinMining = true;
+
+    @SerializedName("better_trees")
     public boolean betterTreeVeinMining = true;
+
+    @SerializedName("durability_protect_tool")
     public boolean stopBeforeBreakingTool = true;
+
+    @SerializedName("durability_minimum_remaining")
     public int minimumRemainingDurability = DEFAULT_MINIMUM_REMAINING_DURABILITY;
+
+    @SerializedName("durability_cost")
     public int durabilityCostPerBlock = DEFAULT_DURABILITY_COST_PER_BLOCK;
+
+    @SerializedName("exhaustion")
     public float exhaustionCostPerBlock = DEFAULT_EXHAUSTION_COST_PER_BLOCK;
+
+    @SerializedName("fast_leaf_decay")
     public boolean fastLeafDecayEnabled = true;
+
+    @SerializedName("fast_leaf_decay_multiplier")
     public int leafDecaySpeedMultiplier = DEFAULT_LEAF_DECAY_SPEED_MULTIPLIER;
+
+    @SerializedName("selection_blocks_allow")
     public LinkedHashSet<String> whitelist = new LinkedHashSet<>();
+
+    @SerializedName("selection_tags_allow")
     public LinkedHashSet<String> allowedTags = defaultAllowedTags();
+
+    @SerializedName("selection_blocks_deny")
     public LinkedHashSet<String> deniedBlocks = new LinkedHashSet<>();
+
+    @SerializedName("selection_tags_deny")
     public LinkedHashSet<String> deniedTags = new LinkedHashSet<>();
 
     public static VeinMinerConfig createDefault() {
@@ -56,7 +92,7 @@ public final class VeinMinerConfig {
         final List<String> corrections = new ArrayList<>();
         this.maxOreBlocks =
                 clamp(
-                        "maxOreBlocks",
+                        "limit_ore",
                         this.maxOreBlocks,
                         1,
                         MAX_BLOCKS_PER_VEIN,
@@ -64,7 +100,7 @@ public final class VeinMinerConfig {
                         corrections);
         this.maxTreeBlocks =
                 clamp(
-                        "maxTreeBlocks",
+                        "limit_tree",
                         this.maxTreeBlocks,
                         1,
                         MAX_BLOCKS_PER_VEIN,
@@ -72,7 +108,7 @@ public final class VeinMinerConfig {
                         corrections);
         this.maxOtherBlocks =
                 clamp(
-                        "maxOtherBlocks",
+                        "limit_other",
                         this.maxOtherBlocks,
                         1,
                         MAX_BLOCKS_PER_VEIN,
@@ -80,7 +116,7 @@ public final class VeinMinerConfig {
                         corrections);
         this.leafDecaySpeedMultiplier =
                 clamp(
-                        "leafDecaySpeedMultiplier",
+                        "fast_leaf_decay_multiplier",
                         this.leafDecaySpeedMultiplier,
                         1,
                         MAX_LEAF_DECAY_SPEED_MULTIPLIER,
@@ -88,7 +124,7 @@ public final class VeinMinerConfig {
                         corrections);
         this.durabilityCostPerBlock =
                 clamp(
-                        "durabilityCostPerBlock",
+                        "durability_cost",
                         this.durabilityCostPerBlock,
                         0,
                         MAX_DURABILITY_COST,
@@ -96,7 +132,7 @@ public final class VeinMinerConfig {
                         corrections);
         this.minimumRemainingDurability =
                 clamp(
-                        "minimumRemainingDurability",
+                        "durability_minimum_remaining",
                         this.minimumRemainingDurability,
                         0,
                         MAX_BLOCKS_PER_VEIN,
@@ -106,7 +142,7 @@ public final class VeinMinerConfig {
                 || this.exhaustionCostPerBlock < 0.0F
                 || this.exhaustionCostPerBlock > MAX_EXHAUSTION_COST) {
             corrections.add(
-                    "exhaustionCostPerBlock reset to "
+                    "exhaustion reset to "
                             + DEFAULT_EXHAUSTION_COST_PER_BLOCK
                             + " (allowed range: 0.0-"
                             + MAX_EXHAUSTION_COST
@@ -115,21 +151,24 @@ public final class VeinMinerConfig {
         }
         if (this.defaultActivationMode == null) {
             this.defaultActivationMode = EnumActivationMode.WHILE_SNEAKING;
-            corrections.add("defaultActivationMode reset to while_sneaking");
+            corrections.add("default_mode reset to while_sneaking");
         }
         if (this.adjacencyMode == null) {
             this.adjacencyMode = EnumAdjacencyMode.FACES_EDGES_CORNERS;
-            corrections.add("adjacencyMode reset to faces_edges_corners");
+            corrections.add("adjacency reset to faces_edges_corners");
         }
         if (this.allowedTags == null) {
             this.allowedTags = defaultAllowedTags();
-            corrections.add("allowedTags reset to defaults");
+            corrections.add("selection_tags_allow reset to defaults");
         }
 
-        this.whitelist = normalizeIdentifiers("whitelist", this.whitelist, corrections);
-        this.allowedTags = normalizeIdentifiers("allowedTags", this.allowedTags, corrections);
-        this.deniedBlocks = normalizeIdentifiers("deniedBlocks", this.deniedBlocks, corrections);
-        this.deniedTags = normalizeIdentifiers("deniedTags", this.deniedTags, corrections);
+        this.whitelist =
+                normalizeIdentifiers("selection_blocks_allow", this.whitelist, corrections);
+        this.allowedTags =
+                normalizeIdentifiers("selection_tags_allow", this.allowedTags, corrections);
+        this.deniedBlocks =
+                normalizeIdentifiers("selection_blocks_deny", this.deniedBlocks, corrections);
+        this.deniedTags = normalizeIdentifiers("selection_tags_deny", this.deniedTags, corrections);
         return List.copyOf(corrections);
     }
 

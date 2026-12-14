@@ -1853,7 +1853,7 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
                         pos -> isIronVeinFamily(level.getBlockState(pos)));
         require(
                 worldOreCluster.size() + 1 <= VeinMinerConfig.DEFAULT_MAX_ORE_BLOCKS,
-                "Combined iron ore cluster exceeded maxOreBlocks cap ("
+                "Combined iron ore cluster exceeded limit_ore cap ("
                         + (worldOreCluster.size() + 1)
                         + ").");
 

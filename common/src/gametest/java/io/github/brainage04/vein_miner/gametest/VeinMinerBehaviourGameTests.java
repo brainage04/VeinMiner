@@ -249,13 +249,14 @@ public final class VeinMinerBehaviourGameTests {
             run(source, "veinminer config limit status");
             run(source, "veinminer config durability status");
             run(source, "veinminer config selection status");
+            run(source, "veinminer config enabled status");
             helper.assertTrue(
                     VeinMinerConfigManager.getConfig().betterOreVeinMining != betterOres
                             && VeinMinerConfigManager.getConfig().maxOreBlocks == ore,
                     "Status must not change any setting");
             expectRejected(
                     player.createCommandSourceStack(), "veinminer config better_ores toggle");
-            run(source, "veinminer config disable");
+            run(source, "veinminer config enabled disable");
             run(source, "veinminer config limit ore 7");
             run(source, "veinminer config limit tree 9");
             run(source, "veinminer config limit other 3");
@@ -316,7 +317,7 @@ public final class VeinMinerBehaviourGameTests {
             }
             expectRejected(source, "veinminer config limit ore 0");
             expectRejected(source, "veinminer config limit ore 4097");
-            expectRejected(player.createCommandSourceStack(), "veinminer config enable");
+            expectRejected(player.createCommandSourceStack(), "veinminer config enabled enable");
             helper.assertTrue(
                     !reloaded.enableVeinMining && reloaded.maxOreBlocks == 7,
                     "Rejected commands must leave policy unchanged");

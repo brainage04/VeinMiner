@@ -172,9 +172,12 @@ public final class VeinMinerCommand {
                 .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                 .executes(context -> showConfigStatus(context.getSource()))
                 .then(literal("status").executes(context -> showConfigStatus(context.getSource())))
-                .then(literal("toggle").executes(context -> toggleGlobal(context.getSource())))
-                .then(literal("enable").executes(context -> setGlobal(context.getSource(), true)))
-                .then(literal("disable").executes(context -> setGlobal(context.getSource(), false)))
+                .then(
+                        booleanSetting(
+                                "enabled",
+                                "Server-wide Vein Miner",
+                                config -> config.enableVeinMining,
+                                (config, value) -> config.enableVeinMining = value))
                 .then(literal("reload").executes(context -> reload(context.getSource())))
                 .then(
                         enumSetting(
@@ -769,17 +772,6 @@ public final class VeinMinerCommand {
                 "Your personal whitelist",
                 VeinMinerPlayerSettings.personalWhitelist(player),
                 page);
-    }
-
-    private static int toggleGlobal(final CommandSourceStack source) {
-        return setGlobal(source, !VeinMinerConfigManager.getConfig().enableVeinMining);
-    }
-
-    private static int setGlobal(final CommandSourceStack source, final boolean enabled) {
-        return updateConfig(
-                source,
-                config -> config.enableVeinMining = enabled,
-                "Server-wide Vein Miner is now " + onOff(enabled) + ".");
     }
 
     private static int addGlobalBlock(
