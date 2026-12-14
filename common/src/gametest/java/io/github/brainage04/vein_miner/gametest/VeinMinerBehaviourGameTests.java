@@ -30,7 +30,7 @@ import net.minecraft.world.level.block.Blocks;
 public final class VeinMinerBehaviourGameTests {
     public static void playerSettingsFromPreviousVersionLoad(final GameTestHelper helper) {
         final var server = helper.getLevel().getServer();
-        final Path production = VeinMinerPlayerSettings.file();
+        final Path production = VeinMinerPlayerSettings.configuredFile();
         final ServerPlayer player = player(helper);
         try {
             final Path file = Files.createTempFile("vein-miner-players", ".json");
@@ -71,7 +71,7 @@ public final class VeinMinerBehaviourGameTests {
 
     public static void unreadablePlayerSettingsAreNotOverwritten(final GameTestHelper helper) {
         final var server = helper.getLevel().getServer();
-        final Path production = VeinMinerPlayerSettings.file();
+        final Path production = VeinMinerPlayerSettings.configuredFile();
         final ServerPlayer player = player(helper);
         try {
             final Path file = Files.createTempFile("vein-miner-players", ".json");
@@ -192,7 +192,7 @@ public final class VeinMinerBehaviourGameTests {
                             && fixture.received(
                                     "[Vein Miner] /veinminer whitelist add or remove <block> - change your list"),
                     "Help must list the player commands, got " + fixture.messageTexts());
-            VeinMinerPlayerSettings.load(VeinMinerPlayerSettings.file());
+            VeinMinerPlayerSettings.load(VeinMinerPlayerSettings.configuredFile());
             helper.assertTrue(
                     !VeinMinerPlayerSettings.isEnabled(player),
                     "Disabled preference must survive reload");
@@ -246,6 +246,9 @@ public final class VeinMinerBehaviourGameTests {
                     "Toggle must flip the boolean setting at once");
             run(source, "veinminer config better_ores status");
             run(source, "veinminer config limit ore status");
+            run(source, "veinminer config limit status");
+            run(source, "veinminer config durability status");
+            run(source, "veinminer config selection status");
             helper.assertTrue(
                     VeinMinerConfigManager.getConfig().betterOreVeinMining != betterOres
                             && VeinMinerConfigManager.getConfig().maxOreBlocks == ore,
@@ -266,12 +269,35 @@ public final class VeinMinerBehaviourGameTests {
                             && reloaded.maxTreeBlocks == 9
                             && reloaded.maxOtherBlocks == 3,
                     "Config settings must be saved and reloaded independently");
+            final Path playersFile = VeinMinerPlayerSettings.configuredFile();
+            final byte[] playersBytes = Files.readAllBytes(playersFile);
+            try {
+                Files.writeString(
+                        playersFile,
+                        "{\"schemaVersion\": 1, \"players\": {\""
+                                + player.getUUID()
+                                + "\": {\"enabled\": false}}}");
+                run(source, "veinminer config reload");
+                helper.assertTrue(
+                        !VeinMinerPlayerSettings.isEnabled(player),
+                        "Reload must apply a hand edit of the player settings file");
+                Files.writeString(playersFile, "{\"schemaVersion\": 1, \"players\": {");
+                run(source, "veinminer config reload");
+                helper.assertTrue(
+                        !VeinMinerPlayerSettings.isEnabled(player),
+                        "A player settings file that cannot be read must keep the values");
+            } finally {
+                Files.write(playersFile, playersBytes);
+                VeinMinerPlayerSettings.load(playersFile);
+            }
             expectRejected(source, "veinminer config limit ore 0");
             expectRejected(source, "veinminer config limit ore 4097");
             expectRejected(player.createCommandSourceStack(), "veinminer config enable");
             helper.assertTrue(
                     !reloaded.enableVeinMining && reloaded.maxOreBlocks == 7,
                     "Rejected commands must leave policy unchanged");
+        } catch (IOException exception) {
+            throw new AssertionError("Could not exercise the player settings file", exception);
         } finally {
             final VeinMinerConfig current = VeinMinerConfigManager.getConfig();
             current.enableVeinMining = enabled;

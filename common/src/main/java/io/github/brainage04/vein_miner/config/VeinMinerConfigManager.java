@@ -50,15 +50,22 @@ public final class VeinMinerConfigManager {
                     "minecraft:cherry_log",
                     "minecraft:crimson_stem",
                     "minecraft:warped_stem");
+    public static final String FILE_NAME = "vein_miner.json";
+    private static Path configDirectory;
     private static ConfigFile<VeinMinerConfig> file;
     private static boolean rewriteLoadedDocument;
 
     private VeinMinerConfigManager() {}
 
-    public static synchronized void initialize(final Path configDirectory) {
+    public static synchronized Path configDirectory() {
+        return configDirectory;
+    }
+
+    public static synchronized void initialize(final Path directory) {
+        configDirectory = directory;
         file =
                 ConfigFile.builder(
-                                configDirectory.resolve("vein_miner.json"),
+                                directory.resolve(FILE_NAME),
                                 GSON,
                                 VeinMinerConfig.class,
                                 VeinMinerConfig.createDefault())

@@ -8,7 +8,6 @@ import io.github.brainage04.vein_miner.leaf.LeafDecayRateHandler;
 import io.github.brainage04.vein_miner.platform.IServerPlatform;
 import io.github.brainage04.vein_miner.player.VeinMinerPlayerSettings;
 import io.github.brainage04.vein_miner.vein.VeinMiningHandler;
-import java.nio.file.Path;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -25,9 +24,8 @@ public final class VeinMiner {
         platform.registerBlockBreak(VeinMiningHandler::beforeBlockBreak);
         platform.registerServerTick(VeinMinerCommand::tick);
         platform.registerServerTick(LeafDecayRateHandler::tick);
-        final Path playerSettingsFile =
-                platform.configDirectory().resolve(VeinMinerPlayerSettings.FILE_NAME);
-        platform.registerServerStarted(server -> VeinMinerPlayerSettings.load(playerSettingsFile));
+        platform.registerServerStarted(
+                server -> VeinMinerPlayerSettings.load(VeinMinerPlayerSettings.configuredFile()));
         platform.registerServerStopping(VeinMinerPlayerSettings::shutdown);
         platform.registerServerStopping(VeinMinerCommand::shutdown);
         platform.registerServerStopping(LeafDecayRateHandler::shutdown);

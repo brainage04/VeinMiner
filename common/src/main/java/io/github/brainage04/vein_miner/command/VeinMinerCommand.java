@@ -196,6 +196,11 @@ public final class VeinMinerCommand {
                         literal("limit")
                                 .executes(context -> showLimits(context.getSource()))
                                 .then(
+                                        literal("status")
+                                                .executes(
+                                                        context ->
+                                                                showLimits(context.getSource())))
+                                .then(
                                         valueSetting(
                                                 "ore",
                                                 "blocks",
@@ -231,6 +236,11 @@ public final class VeinMinerCommand {
                 .then(
                         literal("durability")
                                 .executes(context -> showCosts(context.getSource()))
+                                .then(
+                                        literal("status")
+                                                .executes(
+                                                        context ->
+                                                                showCosts(context.getSource())))
                                 .then(
                                         valueSetting(
                                                 "cost",
@@ -308,6 +318,12 @@ public final class VeinMinerCommand {
                 .then(
                         literal("selection")
                                 .executes(context -> showSelection(context.getSource()))
+                                .then(
+                                        literal("status")
+                                                .executes(
+                                                        context ->
+                                                                showSelection(
+                                                                        context.getSource())))
                                 .then(
                                         literal("blocks")
                                                 .then(blockSelectionCommands("allow", block, false))
@@ -923,12 +939,25 @@ public final class VeinMinerCommand {
     }
 
     private static int reload(final CommandSourceStack source) {
-        if (!VeinMinerConfigManager.reloadFromDisk()) {
+        final boolean configReloaded = VeinMinerConfigManager.reloadFromDisk();
+        final boolean playersReloaded = VeinMinerPlayerSettings.reload();
+        if (!configReloaded || !playersReloaded) {
             return FEEDBACK.failure(
                     source,
-                    "Failed to reload config. Current in-memory settings were preserved; check server logs.");
+                    "Failed to reload %s. Current in-memory settings were preserved; check server logs.",
+                    failedFiles(configReloaded, playersReloaded));
         }
-        return FEEDBACK.success(source, "Vein Miner config reloaded from disk.", true);
+        return FEEDBACK.success(source, "Vein Miner config and player settings reloaded.", true);
+    }
+
+    private static String failedFiles(
+            final boolean configReloaded, final boolean playersReloaded) {
+        if (configReloaded) {
+            return VeinMinerPlayerSettings.FILE_NAME;
+        }
+        return playersReloaded
+                ? VeinMinerConfigManager.FILE_NAME
+                : VeinMinerConfigManager.FILE_NAME + " and " + VeinMinerPlayerSettings.FILE_NAME;
     }
 
     private static List<String> sorted(final LinkedHashSet<String> values) {

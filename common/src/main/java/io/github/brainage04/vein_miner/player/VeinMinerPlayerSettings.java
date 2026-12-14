@@ -1,5 +1,6 @@
 package io.github.brainage04.vein_miner.player;
 
+import io.github.brainage04.brainagelib.storage.JsonFile;
 import io.github.brainage04.brainagelib.storage.WorldPlayerStore;
 import io.github.brainage04.vein_miner.VeinMiner;
 import io.github.brainage04.vein_miner.config.EnumActivationMode;
@@ -18,24 +19,36 @@ import net.minecraft.world.level.block.state.BlockState;
 public final class VeinMinerPlayerSettings {
     public static final int MAX_PERSONAL_WHITELIST_SIZE = 64;
     public static final String FILE_NAME = "vein-miner-players.json";
-    private static final WorldPlayerStore<PlayerPreference> STORE =
-            WorldPlayerStore.builder(FILE_NAME, PlayerPreference.class, PlayerPreference::new)
-                    .normalizer(PlayerPreference::normalize)
-                    .description("Vein Miner player settings")
-                    .logger(VeinMiner.LOGGER)
-                    .build();
-
-    private static Path file;
+    private static final WorldPlayerStore<PlayerPreference> STORE = newStore();
 
     private VeinMinerPlayerSettings() {}
 
+    private static WorldPlayerStore<PlayerPreference> newStore() {
+        return WorldPlayerStore.builder(FILE_NAME, PlayerPreference.class, PlayerPreference::new)
+                .normalizer(PlayerPreference::normalize)
+                .description("Vein Miner player settings")
+                .logger(VeinMiner.LOGGER)
+                .build();
+    }
+
+    public static Path configuredFile() {
+        return VeinMinerConfigManager.configDirectory().resolve(FILE_NAME);
+    }
+
     public static synchronized void load(final Path path) {
-        file = path;
         STORE.load(path);
     }
 
-    public static synchronized Path file() {
-        return file;
+    /** Re-reads the configured file. A file that cannot be read leaves the settings in memory. */
+    public static synchronized boolean reload() {
+        final Path path = configuredFile();
+        final JsonFile.LoadResult<?> probe = newStore().load(path);
+        if (!(probe instanceof JsonFile.LoadResult.Loaded<?>
+                || probe instanceof JsonFile.LoadResult.Missing<?>)) {
+            return false;
+        }
+        STORE.load(path);
+        return true;
     }
 
     public static synchronized void shutdown(final MinecraftServer server) {

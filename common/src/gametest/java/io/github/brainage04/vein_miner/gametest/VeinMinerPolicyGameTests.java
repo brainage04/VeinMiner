@@ -45,6 +45,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.phys.AABB;
 
 /** Server selection, limits, costs and settings storage, registered by both loaders. */
@@ -568,7 +569,22 @@ public final class VeinMinerPolicyGameTests {
             if (!VeinMinerPlayerSettings.setEnabled(player, false)) {
                 throw new AssertionError("Expected the player toggle to save.");
             }
-            final Path settingsPath = VeinMinerPlayerSettings.file();
+            final Path settingsPath = VeinMinerPlayerSettings.configuredFile();
+            if (!settingsPath.getParent().equals(VeinMinerConfigManager.configDirectory())
+                    || !Files.exists(
+                            VeinMinerConfigManager.configDirectory()
+                                    .resolve(VeinMinerConfigManager.FILE_NAME))) {
+                throw new AssertionError(
+                        "Expected the player settings beside vein_miner.json in the config"
+                                + " directory.");
+            }
+            if (Files.exists(
+                    helper.getLevel()
+                            .getServer()
+                            .getWorldPath(LevelResource.ROOT)
+                            .resolve(VeinMinerPlayerSettings.FILE_NAME))) {
+                throw new AssertionError("Player settings must not be kept in the world folder.");
+            }
             final JsonObject players =
                     JsonParser.parseString(Files.readString(settingsPath))
                             .getAsJsonObject()
