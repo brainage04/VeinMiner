@@ -252,7 +252,8 @@ public final class VeinMinerBehaviourGameTests {
             run(source, "veinminer config enabled status");
             helper.assertTrue(
                     VeinMinerConfigManager.getConfig().betterOreVeinMining != betterOres
-                            && VeinMinerConfigManager.getConfig().maxOreBlocks == ore,
+                            && VeinMinerConfigManager.getConfig().maxOreBlocks == ore
+                            && VeinMinerConfigManager.getConfig().enableVeinMining == enabled,
                     "Status must not change any setting");
             expectRejected(
                     player.createCommandSourceStack(), "veinminer config better_ores toggle");
