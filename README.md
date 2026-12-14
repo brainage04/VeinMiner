@@ -76,7 +76,9 @@ Global config is stored in `config/vein_miner.json`. Each key is named after the
 - **selection_blocks_allow**, **selection_blocks_deny**: `selection blocks allow`, `selection blocks deny`
 - **selection_tags_allow**, **selection_tags_deny**: `selection tags allow`, `selection tags deny`
 
-A key that is not listed here makes the file fail to load, and the current settings stay in effect. A 1.0.1 `vein_miner.json` uses the old camelCase keys, so delete it and let the mod write a new one.
+A key that is not listed here makes the file fail to load, and the current settings stay in effect. A failed reload keeps the settings in effect. A failed load at startup runs on the defaults, and the file stays untouched so nothing is lost.
+
+A 1.0.1 `vein_miner.json` uses the old camelCase keys and fails to load. Rename it as a backup, start the server so the mod writes a new file, then enter your old settings with `/veinminer config`.
 
 Per-player config, including each player's personal whitelist, is stored in `config/vein-miner-players.json`. Removing a block from the global policy does not erase it from player lists - it just remains inactive unless an operator allows it again.
 

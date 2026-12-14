@@ -164,6 +164,21 @@ class VeinMinerConfigManagerTest {
     }
 
     @Test
+    void reloadWithAnUnknownKeyKeepsTheValuesInEffect() throws IOException {
+        final Path path = this.directory.resolve("vein_miner.json");
+        Files.writeString(path, "{\"limit_ore\": 9, \"enabled\": false}");
+        VeinMinerConfigManager.initialize(this.directory);
+
+        final String mixed = "{\"limit_ore\": 21, \"enableVeinMining\": true}";
+        Files.writeString(path, mixed);
+        assertFalse(VeinMinerConfigManager.reloadFromDisk());
+        assertEquals(9, VeinMinerConfigManager.getConfig().maxOreBlocks);
+        assertFalse(VeinMinerConfigManager.getConfig().enableVeinMining);
+        assertFalse(VeinMinerConfigManager.saveToDisk());
+        assertEquals(mixed, Files.readString(path));
+    }
+
+    @Test
     void configThatFailedToLoadIsNotOverwrittenUntilAReloadSucceeds() throws IOException {
         final Path path = this.directory.resolve("vein_miner.json");
         Files.writeString(path, "{\"limit_ore\": ");
