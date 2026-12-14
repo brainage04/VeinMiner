@@ -289,10 +289,23 @@ public final class VeinMinerBehaviourGameTests {
                 helper.assertTrue(
                         !VeinMinerPlayerSettings.isEnabled(player),
                         "A player settings file that cannot be read must keep the values");
-                helper.assertTrue(
-                        execute(player.createCommandSourceStack(), "veinminer toggle") != 1
-                                && VeinMinerPlayerSettings.isEnabled(player),
-                        "A change after a failed reload must apply in memory and report not saved");
+                final GameTestPlayer fixture =
+                        GameTestPlayer.join(helper, "VmReload").gameMode(GameType.SURVIVAL);
+                try {
+                    final boolean before = VeinMinerPlayerSettings.isEnabled(fixture.player());
+                    execute(fixture.player().createCommandSourceStack(), "veinminer toggle");
+                    helper.assertTrue(
+                            VeinMinerPlayerSettings.isEnabled(fixture.player()) != before
+                                    && fixture.received(
+                                            "[Vein Miner] Your Vein Miner toggle changed for this"
+                                                    + " session but could not be saved."),
+                            "A change after a failed reload must apply in memory and report not"
+                                    + " saved, got "
+                                    + fixture.messageTexts());
+                } finally {
+                    resetPlayer(fixture.player());
+                    fixture.close();
+                }
                 VeinMinerPlayerSettings.shutdown(helper.getLevel().getServer());
                 helper.assertTrue(
                         Files.readString(playersFile).equals(broken),
