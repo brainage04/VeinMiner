@@ -282,7 +282,9 @@ public final class VeinMinerBehaviourGameTests {
                         !VeinMinerPlayerSettings.isEnabled(player),
                         "Reload must apply a hand edit of the player settings file");
                 Files.writeString(playersFile, "{\"schemaVersion\": 1, \"players\": {");
-                run(source, "veinminer config reload");
+                helper.assertTrue(
+                        execute(source, "veinminer config reload") != 1,
+                        "Reload must report a player settings file that cannot be read");
                 helper.assertTrue(
                         !VeinMinerPlayerSettings.isEnabled(player),
                         "A player settings file that cannot be read must keep the values");
