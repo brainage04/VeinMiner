@@ -57,7 +57,7 @@ def galleryRunDir = layout.buildDirectory.dir('run/gallery')
 def galleryOutputDir = project.hasProperty('galleryOutputDir')
 		? layout.projectDirectory.dir(project.property('galleryOutputDir').toString())
 		: layout.buildDirectory.dir('gallery')
-def galleryViewDistance = 10
+def galleryViewDistance = 32
 def resolveGalleryRoster = {
 	if (project.hasProperty('galleryRoster')) {
 		def explicit = project.property('galleryRoster')?.toString()
@@ -147,8 +147,7 @@ tasks.register('captureGallery', ClientGameTestProductionRunTask) {
 			'-Dfabric.client.gametest.disableNetworkSynchronizer=true',
 			'-Dminecraftmodconventions.clientGameTest=true',
 			'-Dminecraftmodconventions.clientGameTestRecorder.inputOverlay=false',
-			"-Dvein_miner.gallery.outputDir=${galleryOutputDir.get().asFile.absolutePath}",
-			"-Dvein_miner.gallery.viewDistance=${galleryViewDistance}"
+			"-Dvein_miner.gallery.outputDir=${galleryOutputDir.get().asFile.absolutePath}"
 	)
 	jvmArgs.addAll(providers.provider {
 		def rosterFile = resolveGalleryRoster()

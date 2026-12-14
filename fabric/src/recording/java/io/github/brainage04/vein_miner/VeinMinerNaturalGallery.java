@@ -114,7 +114,6 @@ import net.minecraft.world.phys.Vec3;
 @SuppressWarnings("UnstableApiUsage")
 public final class VeinMinerNaturalGallery implements FabricClientGameTest {
     private static final String OUTPUT_DIR_PROPERTY = "vein_miner.gallery.outputDir";
-    private static final String VIEW_DISTANCE_PROPERTY = "vein_miner.gallery.viewDistance";
     private static final String ROSTER_PROPERTY = "vein_miner.gallery.roster";
     private static final String GALLERY_SEED = "8675309";
     private static final int BOT_COUNT = 4;
@@ -132,8 +131,9 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
     private static final int SCREENSHOT_HEIGHT = 1080;
     private static final int GALLERY_GUI_SCALE = 3;
     private static final int GALLERY_SIMULATION_DISTANCE = 8;
-    private static final int GALLERY_FOV = 72;
-    private static final int CHUNK_WINDOW_MARGIN = 3;
+    private static final int GALLERY_FOV = 70;
+    private static final int GALLERY_DISTANCE_CHUNKS = 32;
+    private static final int CHUNK_WINDOW_RADIUS = 7;
     private static final int CHUNK_WAIT_TIMEOUT_TICKS = 900;
     private static final int RENDER_STABLE_TICKS = 10;
     private static final int RENDER_WAIT_TIMEOUT_TICKS = 500;
@@ -146,7 +146,7 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
     private static final int TREE_DROP_SETTLE_TICKS = 68;
     private static final int CAVE_DROP_SETTLE_TICKS = 45;
     private static final int MAX_PLAYERS = 8;
-    private static final int MORNING_TIME = 3400;
+    private static final int DAYTIME_TICKS = 6000;
     private static final int ABSORPTION_DURATION_TICKS = 2400;
     private static final int MINING_CRACK_STAGE = 6;
     private static final int CLEAR_CRACK_STAGE = -1;
@@ -303,8 +303,7 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
     @Override
     public void runTest(final ClientGameTestContext context) {
         final Path outputDir = Path.of(requireProperty(OUTPUT_DIR_PROPERTY));
-        final int viewDistance = parsePositiveIntProperty(VIEW_DISTANCE_PROPERTY);
-        final int chunkWindowRadius = Math.max(1, viewDistance - CHUNK_WINDOW_MARGIN);
+        final int chunkWindowRadius = CHUNK_WINDOW_RADIUS;
         final String playerName = context.computeOnClient(client -> client.getUser().getName());
         final GalleryRoster roster = loadGalleryRoster(playerName);
 
@@ -312,7 +311,7 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
                 client -> {
                     HudElementRegistry.removeElement(RECORDING_HUD_ID);
                     client.options.guiScale().set(GALLERY_GUI_SCALE);
-                    client.options.renderDistance().set(viewDistance);
+                    client.options.renderDistance().set(GALLERY_DISTANCE_CHUNKS);
                     client.options.particles().set(ParticleStatus.ALL);
                     client.options.chunkSectionFadeInTime().set(0.0D);
                     client.options.notificationDisplayTime().set(0.5D);
@@ -320,7 +319,7 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
                     client.options.setCameraType(CameraType.FIRST_PERSON);
                 });
 
-        final Properties serverProperties = naturalServerProperties(viewDistance);
+        final Properties serverProperties = naturalServerProperties();
         final JungleScene[] jungleHolder = new JungleScene[1];
         final CaveScene[] caveHolder = new CaveScene[1];
 
@@ -366,7 +365,7 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
                         context, roster.jungleBots(), playerName, DELUXE_DAVE_NAME);
                 context.runOnClient(
                         client -> {
-                            client.options.renderDistance().set(viewDistance);
+                            client.options.renderDistance().set(GALLERY_DISTANCE_CHUNKS);
                             client.options.broadcastOptions();
                             client.options.particles().set(ParticleStatus.ALL);
                             client.options.setCameraType(CameraType.FIRST_PERSON);
@@ -433,14 +432,14 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
         uiState.setDifficulty(Difficulty.PEACEFUL);
     }
 
-    private static Properties naturalServerProperties(final int viewDistance) {
+    private static Properties naturalServerProperties() {
         final Properties properties = new Properties();
         properties.setProperty(
                 "server-port", Integer.toString(ClientGameTestServers.findAvailablePort()));
         properties.setProperty("level-type", WorldPresets.NORMAL.identifier().toString());
         properties.setProperty("level-seed", GALLERY_SEED);
         properties.setProperty("generate-structures", "true");
-        properties.setProperty("view-distance", Integer.toString(viewDistance));
+        properties.setProperty("view-distance", Integer.toString(GALLERY_DISTANCE_CHUNKS));
         properties.setProperty(
                 "simulation-distance", Integer.toString(GALLERY_SIMULATION_DISTANCE));
         properties.setProperty("spawn-protection", "0");
@@ -455,7 +454,7 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
         server.getCommands()
                 .performPrefixedCommand(
                         server.createCommandSourceStack().withSuppressedOutput(),
-                        "time set " + MORNING_TIME);
+                        "time set " + DAYTIME_TICKS);
         server.getCommands()
                 .performPrefixedCommand(
                         server.createCommandSourceStack().withSuppressedOutput(), "weather clear");
@@ -2952,18 +2951,6 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
         final String value = System.getProperty(key);
         require(value != null && !value.isBlank(), "Required system property missing: " + key);
         return value;
-    }
-
-    private static int parsePositiveIntProperty(final String key) {
-        final String raw = requireProperty(key);
-        final int parsed;
-        try {
-            parsed = Integer.parseInt(raw.trim());
-        } catch (NumberFormatException exception) {
-            throw new AssertionError("Invalid integer for system property " + key + ": " + raw);
-        }
-        require(parsed > 0, "System property " + key + " must be positive: " + parsed);
-        return parsed;
     }
 
     private static void closeAllBots(final List<GalleryBot> bots) {
