@@ -281,13 +281,22 @@ public final class VeinMinerBehaviourGameTests {
                 helper.assertTrue(
                         !VeinMinerPlayerSettings.isEnabled(player),
                         "Reload must apply a hand edit of the player settings file");
-                Files.writeString(playersFile, "{\"schemaVersion\": 1, \"players\": {");
+                final String broken = "{\"schemaVersion\": 1, \"players\": {";
+                Files.writeString(playersFile, broken);
                 helper.assertTrue(
                         execute(source, "veinminer config reload") != 1,
                         "Reload must report a player settings file that cannot be read");
                 helper.assertTrue(
                         !VeinMinerPlayerSettings.isEnabled(player),
                         "A player settings file that cannot be read must keep the values");
+                helper.assertTrue(
+                        execute(player.createCommandSourceStack(), "veinminer toggle") != 1
+                                && VeinMinerPlayerSettings.isEnabled(player),
+                        "A change after a failed reload must apply in memory and report not saved");
+                VeinMinerPlayerSettings.shutdown(helper.getLevel().getServer());
+                helper.assertTrue(
+                        Files.readString(playersFile).equals(broken),
+                        "A file that failed to reload must not be overwritten");
             } finally {
                 Files.write(playersFile, playersBytes);
                 VeinMinerPlayerSettings.load(playersFile);

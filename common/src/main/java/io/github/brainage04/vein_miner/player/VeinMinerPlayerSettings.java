@@ -19,7 +19,8 @@ import net.minecraft.world.level.block.state.BlockState;
 public final class VeinMinerPlayerSettings {
     public static final int MAX_PERSONAL_WHITELIST_SIZE = 64;
     public static final String FILE_NAME = "vein-miner-players.json";
-    private static final WorldPlayerStore<PlayerPreference> STORE = newStore();
+    private static WorldPlayerStore<PlayerPreference> store = newStore();
+    private static boolean reloadFailed;
 
     private VeinMinerPlayerSettings() {}
 
@@ -36,23 +37,31 @@ public final class VeinMinerPlayerSettings {
     }
 
     public static synchronized void load(final Path path) {
-        STORE.load(path);
+        store.load(path);
+        reloadFailed = false;
     }
 
-    /** Re-reads the configured file. A file that cannot be read leaves the settings in memory. */
+    /**
+     * Re-reads the configured file. A file that cannot be read keeps the settings in memory and
+     * blocks saving until a reload succeeds, so the file is not overwritten.
+     */
     public static synchronized boolean reload() {
-        final Path path = configuredFile();
-        final JsonFile.LoadResult<?> probe = newStore().load(path);
-        if (!(probe instanceof JsonFile.LoadResult.Loaded<?>
-                || probe instanceof JsonFile.LoadResult.Missing<?>)) {
+        final WorldPlayerStore<PlayerPreference> candidate = newStore();
+        final JsonFile.LoadResult<?> result = candidate.load(configuredFile());
+        if (!(result instanceof JsonFile.LoadResult.Loaded<?>
+                || result instanceof JsonFile.LoadResult.Missing<?>)) {
+            reloadFailed = true;
             return false;
         }
-        STORE.load(path);
+        store = candidate;
+        reloadFailed = false;
         return true;
     }
 
     public static synchronized void shutdown(final MinecraftServer server) {
-        STORE.close();
+        if (!reloadFailed) {
+            store.close();
+        }
     }
 
     public static synchronized boolean isEnabled(final ServerPlayer player) {
@@ -149,15 +158,15 @@ public final class VeinMinerPlayerSettings {
     }
 
     private static PlayerPreference preference(final ServerPlayer player) {
-        return STORE.get(player.getUUID());
+        return store.get(player.getUUID());
     }
 
     private static PlayerPreference mutablePreference(final ServerPlayer player) {
-        return STORE.getOrCreate(player.getUUID());
+        return store.getOrCreate(player.getUUID());
     }
 
     private static boolean save() {
-        return STORE.save().saved();
+        return !reloadFailed && store.save().saved();
     }
 
     public enum EnumWhitelistAddResult {

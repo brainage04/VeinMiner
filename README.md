@@ -36,7 +36,7 @@ Operator-only controls are under `/veinminer config`, and changes apply at once:
 
 - `/veinminer config [status]` - shows every setting
 - `/veinminer config <enable|disable|toggle>` - turns Vein Miner on or off for the whole server
-- `/veinminer config reload` - reads `config/vein_miner.json` and `config/vein-miner-players.json` again, keeping the current settings of a file that cannot be read
+- `/veinminer config reload` - reads `config/vein_miner.json` and `config/vein-miner-players.json` again, keeping the current settings, and leaving the file untouched until a reload succeeds, for a file that cannot be read
 - `/veinminer config default_mode [status|while_sneaking|while_not_sneaking|always|never]` - the mode players start with, until they pick their own
 - `/veinminer config adjacency [status|faces|faces_edges|faces_edges_corners]` - which neighbouring blocks count as connected, as in Features
 - `/veinminer config limit ore|tree|other [status|<blocks>]` - the most blocks one break can mine, counting the block you broke
@@ -48,7 +48,7 @@ Operator-only controls are under `/veinminer config`, and changes apply at once:
 - `/veinminer config better_trees [status|enable|disable|toggle]` - when enabled, mining a log also mines the same tree's wood and stripped blocks
 - `/veinminer config fast_leaf_decay [status|enable|disable|toggle]`
 - `/veinminer config fast_leaf_decay multiplier [status|<amount>]` - how many times faster leaves left without a tree decay, from 1 to 1000
-- `/veinminer config limit|durability|selection status` - shows that group of settings
+- `/veinminer config limit|durability|selection [status]` - shows that group of settings
 - `/veinminer config selection blocks allow|deny add|remove <block>` - edits the blocks everyone can vein mine besides the allowed tags (`allow`), or the blocks nobody can vein mine, which win over allowed blocks and tags (`deny`)
 - `/veinminer config selection blocks allow|deny list [<page>]`
 - `/veinminer config selection blocks allow clear`
@@ -59,22 +59,22 @@ Vein Miner also appears in [BrainageLib's `/servermods` help](https://github.com
 
 ## Config
 
-Global config is stored in `config/vein_miner.json`. Each command above sets one key, and the keys keep their names from earlier versions:
+Global config is stored in `config/vein_miner.json`. Each key is set by one command:
 
-- `enableVeinMining` - `config <enable|disable|toggle>` (default: enabled)
-- `defaultActivationMode` - `default_mode` (default: `while_sneaking`)
-- `adjacencyMode` - `adjacency` (default: `faces_edges_corners`)
-- `maxOreBlocks`, `maxTreeBlocks`, `maxOtherBlocks` - `limit ore`, `limit tree`, `limit other` (defaults: 128, 256 and 64)
-- `durabilityCostPerBlock` - `durability cost` (default: 1)
-- `minimumRemainingDurability` - `durability minimum_remaining` (default: 1)
-- `stopBeforeBreakingTool` - `durability protect_tool` (default: enabled)
-- `exhaustionCostPerBlock` - `exhaustion` (default: 0.005)
-- `betterOreVeinMining` - `better_ores` (default: enabled)
-- `betterTreeVeinMining` - `better_trees` (default: enabled)
-- `fastLeafDecayEnabled` - `fast_leaf_decay` (default: enabled)
-- `leafDecaySpeedMultiplier` - `fast_leaf_decay multiplier` (default: 100)
-- `whitelist`, `deniedBlocks` - `selection blocks allow`, `selection blocks deny`
-- `allowedTags`, `deniedTags` - `selection tags allow`, `selection tags deny`
+- **enableVeinMining**: `config <enable|disable|toggle>` (default: enabled)
+- **defaultActivationMode**: `default_mode` (default: `while_sneaking`)
+- **adjacencyMode**: `adjacency` (default: `faces_edges_corners`)
+- **maxOreBlocks**, **maxTreeBlocks**, **maxOtherBlocks**: `limit ore`, `limit tree`, `limit other` (defaults: 128, 256 and 64)
+- **durabilityCostPerBlock**: `durability cost` (default: 1)
+- **minimumRemainingDurability**: `durability minimum_remaining` (default: 1)
+- **stopBeforeBreakingTool**: `durability protect_tool` (default: enabled)
+- **exhaustionCostPerBlock**: `exhaustion` (default: 0.005)
+- **betterOreVeinMining**: `better_ores` (default: enabled)
+- **betterTreeVeinMining**: `better_trees` (default: enabled)
+- **fastLeafDecayEnabled**: `fast_leaf_decay` (default: enabled)
+- **leafDecaySpeedMultiplier**: `fast_leaf_decay multiplier` (default: 100)
+- **whitelist**, **deniedBlocks**: `selection blocks allow`, `selection blocks deny`
+- **allowedTags**, **deniedTags**: `selection tags allow`, `selection tags deny`
 
 Per-player config, including each player's personal whitelist, is stored in `config/vein-miner-players.json`. Removing a block from the global policy does not erase it from player lists - it just remains inactive unless an operator allows it again.
 

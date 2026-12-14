@@ -570,7 +570,7 @@ public final class VeinMinerPolicyGameTests {
                 throw new AssertionError("Expected the player toggle to save.");
             }
             final Path settingsPath = VeinMinerPlayerSettings.configuredFile();
-            if (!settingsPath.getParent().equals(VeinMinerConfigManager.configDirectory())
+            if (!Files.exists(settingsPath)
                     || !Files.exists(
                             VeinMinerConfigManager.configDirectory()
                                     .resolve(VeinMinerConfigManager.FILE_NAME))) {
