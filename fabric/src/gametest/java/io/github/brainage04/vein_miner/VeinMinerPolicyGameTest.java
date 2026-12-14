@@ -45,8 +45,8 @@ public class VeinMinerPolicyGameTest {
     }
 
     @GameTest
-    public void adminCommandsPersistSettingsAndRejectInvalidLimits(final GameTestHelper context) {
-        VeinMinerBehaviourGameTests.adminCommandsPersistSettingsAndRejectInvalidLimits(context);
+    public void configCommandsPersistSettingsAndRejectInvalidLimits(final GameTestHelper context) {
+        VeinMinerBehaviourGameTests.configCommandsPersistSettingsAndRejectInvalidLimits(context);
     }
 
     @GameTest
@@ -123,8 +123,8 @@ public class VeinMinerPolicyGameTest {
     }
 
     @GameTest
-    public void playerToggleIsPersistedInWorldStorage(final GameTestHelper context) {
-        VeinMinerPolicyGameTests.playerToggleIsPersistedInWorldStorage(context);
+    public void playerToggleIsPersistedInConfigStorage(final GameTestHelper context) {
+        VeinMinerPolicyGameTests.playerToggleIsPersistedInConfigStorage(context);
     }
 
     @GameTest

@@ -4,6 +4,7 @@ import io.github.brainage04.brainagelib.storage.WorldPlayerStore;
 import io.github.brainage04.vein_miner.VeinMiner;
 import io.github.brainage04.vein_miner.config.EnumActivationMode;
 import io.github.brainage04.vein_miner.config.VeinMinerConfigManager;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -16,20 +17,25 @@ import net.minecraft.world.level.block.state.BlockState;
 
 public final class VeinMinerPlayerSettings {
     public static final int MAX_PERSONAL_WHITELIST_SIZE = 64;
+    public static final String FILE_NAME = "vein-miner-players.json";
     private static final WorldPlayerStore<PlayerPreference> STORE =
-            WorldPlayerStore.builder(
-                            "vein-miner-players.json",
-                            PlayerPreference.class,
-                            PlayerPreference::new)
+            WorldPlayerStore.builder(FILE_NAME, PlayerPreference.class, PlayerPreference::new)
                     .normalizer(PlayerPreference::normalize)
                     .description("Vein Miner player settings")
                     .logger(VeinMiner.LOGGER)
                     .build();
 
+    private static Path file;
+
     private VeinMinerPlayerSettings() {}
 
-    public static synchronized void load(final MinecraftServer server) {
-        STORE.load(server);
+    public static synchronized void load(final Path path) {
+        file = path;
+        STORE.load(path);
+    }
+
+    public static synchronized Path file() {
+        return file;
     }
 
     public static synchronized void shutdown(final MinecraftServer server) {

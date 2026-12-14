@@ -45,7 +45,6 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.phys.AABB;
 
 /** Server selection, limits, costs and settings storage, registered by both loaders. */
@@ -563,24 +562,20 @@ public final class VeinMinerPolicyGameTests {
         helper.succeed();
     }
 
-    public static void playerToggleIsPersistedInWorldStorage(final GameTestHelper helper) {
+    public static void playerToggleIsPersistedInConfigStorage(final GameTestHelper helper) {
         final ServerPlayer player = createPlayer(helper, Items.DIAMOND_PICKAXE);
         try {
             if (!VeinMinerPlayerSettings.setEnabled(player, false)) {
                 throw new AssertionError("Expected the player toggle to save.");
             }
-            final Path settingsPath =
-                    helper.getLevel()
-                            .getServer()
-                            .getWorldPath(LevelResource.ROOT)
-                            .resolve("vein-miner-players.json");
+            final Path settingsPath = VeinMinerPlayerSettings.file();
             final JsonObject players =
                     JsonParser.parseString(Files.readString(settingsPath))
                             .getAsJsonObject()
                             .getAsJsonObject("players");
             final JsonObject playerSettings = players.getAsJsonObject(player.getUUID().toString());
             if (playerSettings == null || playerSettings.get("enabled").getAsBoolean()) {
-                throw new AssertionError("Expected the disabled player toggle in world storage.");
+                throw new AssertionError("Expected the disabled player toggle in config storage.");
             }
         } catch (IOException exception) {
             throw new AssertionError("Failed to inspect persisted player settings.", exception);
@@ -596,9 +591,9 @@ public final class VeinMinerPolicyGameTests {
                         .anyMatch(
                                 entry ->
                                         entry.modId().equals(VeinMiner.MOD_ID)
-                                                && entry.helpCommand().equals("/veinminer")
+                                                && entry.helpCommand().equals("/veinminer help")
                                                 && entry.adminConfigCommand()
-                                                        .equals("/veinminer admin"));
+                                                        .equals("/veinminer config"));
         if (!registered) {
             throw new AssertionError("Expected Vein Miner in the shared server help registry.");
         }

@@ -8,6 +8,7 @@ import io.github.brainage04.vein_miner.leaf.LeafDecayRateHandler;
 import io.github.brainage04.vein_miner.platform.IServerPlatform;
 import io.github.brainage04.vein_miner.player.VeinMinerPlayerSettings;
 import io.github.brainage04.vein_miner.vein.VeinMiningHandler;
+import java.nio.file.Path;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -24,7 +25,9 @@ public final class VeinMiner {
         platform.registerBlockBreak(VeinMiningHandler::beforeBlockBreak);
         platform.registerServerTick(VeinMinerCommand::tick);
         platform.registerServerTick(LeafDecayRateHandler::tick);
-        platform.registerServerStarted(VeinMinerPlayerSettings::load);
+        final Path playerSettingsFile =
+                platform.configDirectory().resolve(VeinMinerPlayerSettings.FILE_NAME);
+        platform.registerServerStarted(server -> VeinMinerPlayerSettings.load(playerSettingsFile));
         platform.registerServerStopping(VeinMinerPlayerSettings::shutdown);
         platform.registerServerStopping(VeinMinerCommand::shutdown);
         platform.registerServerStopping(LeafDecayRateHandler::shutdown);
@@ -33,8 +36,8 @@ public final class VeinMiner {
                         MOD_ID,
                         MOD_NAME,
                         "Mines connected ore and tree blocks using per-player activation and selection controls.",
-                        "/veinminer",
-                        "/veinminer admin"));
+                        "/veinminer help",
+                        "/veinminer config"));
         LOGGER.info("{} initialised.", MOD_NAME);
     }
 }

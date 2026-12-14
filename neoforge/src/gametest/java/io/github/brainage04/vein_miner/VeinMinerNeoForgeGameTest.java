@@ -48,8 +48,8 @@ public final class VeinMinerNeoForgeGameTest {
                 VeinMinerBehaviourGameTests::personalCommandsPersistAndCannotOverrideServerDenials);
         register(
                 event,
-                "admin_commands_persist_settings_and_reject_invalid_limits",
-                VeinMinerBehaviourGameTests::adminCommandsPersistSettingsAndRejectInvalidLimits);
+                "config_commands_persist_settings_and_reject_invalid_limits",
+                VeinMinerBehaviourGameTests::configCommandsPersistSettingsAndRejectInvalidLimits);
         register(
                 event,
                 "connected_ore_vein_drops_respect_telekinesis_compatibility",
@@ -137,8 +137,8 @@ public final class VeinMinerNeoForgeGameTest {
                 VeinMinerPolicyGameTests::fastLeafDecayHasAnIndependentMasterSwitch);
         register(
                 event,
-                "player_toggle_is_persisted_in_world_storage",
-                VeinMinerPolicyGameTests::playerToggleIsPersistedInWorldStorage);
+                "player_toggle_is_persisted_in_config_storage",
+                VeinMinerPolicyGameTests::playerToggleIsPersistedInConfigStorage);
         register(
                 event,
                 "combined_server_help_includes_vein_miner",

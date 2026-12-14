@@ -29,7 +29,9 @@ import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import net.minecraft.SharedConstants;
 import net.minecraft.commands.CommandBuildContext;
@@ -63,7 +65,7 @@ public final class VeinMinerCommand {
                                     + " on your own list")
                     .line("/veinminer whitelist add or remove <block> - change your list")
                     .line("/veinminer whitelist list [page] or clear - show or empty your list")
-                    .line("/veinminer admin - server settings, for operators");
+                    .line("/veinminer config - server settings, for operators");
     private static final int GLOBAL_WHITELIST_CLEAR_SECONDS = 10;
     private static final ConfirmationWindow<UUID> GLOBAL_WHITELIST_CLEAR =
             new ConfirmationWindow<>(
@@ -103,7 +105,7 @@ public final class VeinMinerCommand {
                                                 context -> setPersonal(context.getSource(), false)))
                         .then(personalModeCommands())
                         .then(personalWhitelistCommands(block))
-                        .then(adminCommands(block, tag)));
+                        .then(configCommands(block, tag)));
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> personalModeCommands() {
@@ -164,216 +166,148 @@ public final class VeinMinerCommand {
                 VeinMinerCommand::listPersonalWhitelist);
     }
 
-    private static LiteralArgumentBuilder<CommandSourceStack> adminCommands(
+    private static LiteralArgumentBuilder<CommandSourceStack> configCommands(
             final Entry<Block> block, final Entry<Identifier> tag) {
-        return literal("admin")
+        return literal("config")
                 .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
-                .executes(context -> showAdminStatus(context.getSource()))
+                .executes(context -> showConfigStatus(context.getSource()))
+                .then(literal("status").executes(context -> showConfigStatus(context.getSource())))
                 .then(literal("toggle").executes(context -> toggleGlobal(context.getSource())))
                 .then(literal("enable").executes(context -> setGlobal(context.getSource(), true)))
                 .then(literal("disable").executes(context -> setGlobal(context.getSource(), false)))
                 .then(literal("reload").executes(context -> reload(context.getSource())))
                 .then(
-                        literal("default_mode")
-                                .then(
-                                        literal("while_sneaking")
-                                                .executes(
-                                                        context ->
-                                                                setDefaultMode(
-                                                                        context.getSource(),
-                                                                        EnumActivationMode
-                                                                                .WHILE_SNEAKING)))
-                                .then(
-                                        literal("while_not_sneaking")
-                                                .executes(
-                                                        context ->
-                                                                setDefaultMode(
-                                                                        context.getSource(),
-                                                                        EnumActivationMode
-                                                                                .WHILE_NOT_SNEAKING)))
-                                .then(
-                                        literal("always")
-                                                .executes(
-                                                        context ->
-                                                                setDefaultMode(
-                                                                        context.getSource(),
-                                                                        EnumActivationMode.ALWAYS)))
-                                .then(
-                                        literal("never")
-                                                .executes(
-                                                        context ->
-                                                                setDefaultMode(
-                                                                        context.getSource(),
-                                                                        EnumActivationMode.NEVER))))
+                        enumSetting(
+                                "default_mode",
+                                "Default player activation mode",
+                                EnumActivationMode.values(),
+                                EnumActivationMode::serializedName,
+                                config -> config.defaultActivationMode,
+                                (config, mode) -> config.defaultActivationMode = mode))
                 .then(
-                        literal("adjacency")
-                                .then(
-                                        literal("faces")
-                                                .executes(
-                                                        context ->
-                                                                setAdjacency(
-                                                                        context.getSource(),
-                                                                        EnumAdjacencyMode.FACES)))
-                                .then(
-                                        literal("faces_edges")
-                                                .executes(
-                                                        context ->
-                                                                setAdjacency(
-                                                                        context.getSource(),
-                                                                        EnumAdjacencyMode
-                                                                                .FACES_EDGES)))
-                                .then(
-                                        literal("faces_edges_corners")
-                                                .executes(
-                                                        context ->
-                                                                setAdjacency(
-                                                                        context.getSource(),
-                                                                        EnumAdjacencyMode
-                                                                                .FACES_EDGES_CORNERS))))
+                        enumSetting(
+                                "adjacency",
+                                "Adjacency mode",
+                                EnumAdjacencyMode.values(),
+                                EnumAdjacencyMode::serializedName,
+                                config -> config.adjacencyMode,
+                                (config, mode) -> config.adjacencyMode = mode))
                 .then(
                         literal("limit")
-                                .then(limitCommand("ore", VeinMinerConfig.EnumBlockCategory.ORE))
-                                .then(limitCommand("tree", VeinMinerConfig.EnumBlockCategory.TREE))
+                                .executes(context -> showLimits(context.getSource()))
                                 .then(
-                                        limitCommand(
-                                                "other", VeinMinerConfig.EnumBlockCategory.OTHER)))
+                                        valueSetting(
+                                                "ore",
+                                                "blocks",
+                                                IntegerArgumentType.integer(
+                                                        1, VeinMinerConfig.MAX_BLOCKS_PER_VEIN),
+                                                Integer.class,
+                                                "Ore limit",
+                                                " blocks",
+                                                config -> config.maxOreBlocks,
+                                                (config, value) -> config.maxOreBlocks = value))
+                                .then(
+                                        valueSetting(
+                                                "tree",
+                                                "blocks",
+                                                IntegerArgumentType.integer(
+                                                        1, VeinMinerConfig.MAX_BLOCKS_PER_VEIN),
+                                                Integer.class,
+                                                "Tree limit",
+                                                " blocks",
+                                                config -> config.maxTreeBlocks,
+                                                (config, value) -> config.maxTreeBlocks = value))
+                                .then(
+                                        valueSetting(
+                                                "other",
+                                                "blocks",
+                                                IntegerArgumentType.integer(
+                                                        1, VeinMinerConfig.MAX_BLOCKS_PER_VEIN),
+                                                Integer.class,
+                                                "Other limit",
+                                                " blocks",
+                                                config -> config.maxOtherBlocks,
+                                                (config, value) -> config.maxOtherBlocks = value)))
                 .then(
                         literal("durability")
+                                .executes(context -> showCosts(context.getSource()))
                                 .then(
-                                        literal("cost")
-                                                .then(
-                                                        argument(
-                                                                        "points",
-                                                                        IntegerArgumentType.integer(
-                                                                                0,
-                                                                                VeinMinerConfig
-                                                                                        .MAX_DURABILITY_COST))
-                                                                .executes(
-                                                                        context ->
-                                                                                setDurabilityCost(
-                                                                                        context
-                                                                                                .getSource(),
-                                                                                        IntegerArgumentType
-                                                                                                .getInteger(
-                                                                                                        context,
-                                                                                                        "points")))))
+                                        valueSetting(
+                                                "cost",
+                                                "points",
+                                                IntegerArgumentType.integer(
+                                                        0, VeinMinerConfig.MAX_DURABILITY_COST),
+                                                Integer.class,
+                                                "Durability cost",
+                                                " per additional block",
+                                                config -> config.durabilityCostPerBlock,
+                                                (config, value) ->
+                                                        config.durabilityCostPerBlock = value))
                                 .then(
-                                        literal("minimum_remaining")
-                                                .then(
-                                                        argument(
-                                                                        "points",
-                                                                        IntegerArgumentType.integer(
-                                                                                0,
-                                                                                VeinMinerConfig
-                                                                                        .MAX_BLOCKS_PER_VEIN))
-                                                                .executes(
-                                                                        context ->
-                                                                                setMinimumDurability(
-                                                                                        context
-                                                                                                .getSource(),
-                                                                                        IntegerArgumentType
-                                                                                                .getInteger(
-                                                                                                        context,
-                                                                                                        "points")))))
+                                        valueSetting(
+                                                "minimum_remaining",
+                                                "points",
+                                                IntegerArgumentType.integer(
+                                                        0, VeinMinerConfig.MAX_BLOCKS_PER_VEIN),
+                                                Integer.class,
+                                                "Minimum preserved durability",
+                                                "",
+                                                config -> config.minimumRemainingDurability,
+                                                (config, value) ->
+                                                        config.minimumRemainingDurability = value))
                                 .then(
-                                        literal("protect_tool")
-                                                .then(
-                                                        literal("enable")
-                                                                .executes(
-                                                                        context ->
-                                                                                setToolProtection(
-                                                                                        context
-                                                                                                .getSource(),
-                                                                                        true)))
-                                                .then(
-                                                        literal("disable")
-                                                                .executes(
-                                                                        context ->
-                                                                                setToolProtection(
-                                                                                        context
-                                                                                                .getSource(),
-                                                                                        false)))))
+                                        booleanSetting(
+                                                "protect_tool",
+                                                "Tool-break protection",
+                                                config -> config.stopBeforeBreakingTool,
+                                                (config, value) ->
+                                                        config.stopBeforeBreakingTool = value)))
                 .then(
-                        literal("exhaustion")
-                                .then(
-                                        argument(
-                                                        "amount",
-                                                        FloatArgumentType.floatArg(
-                                                                0.0F,
-                                                                VeinMinerConfig
-                                                                        .MAX_EXHAUSTION_COST))
-                                                .executes(
-                                                        context ->
-                                                                setExhaustionCost(
-                                                                        context.getSource(),
-                                                                        FloatArgumentType.getFloat(
-                                                                                context,
-                                                                                "amount")))))
+                        valueSetting(
+                                "exhaustion",
+                                "amount",
+                                FloatArgumentType.floatArg(
+                                        0.0F, VeinMinerConfig.MAX_EXHAUSTION_COST),
+                                Float.class,
+                                "Exhaustion cost",
+                                " per additional block",
+                                config -> config.exhaustionCostPerBlock,
+                                (config, value) -> config.exhaustionCostPerBlock = value))
                 .then(
-                        literal("better_ores")
-                                .then(
-                                        literal("enable")
-                                                .executes(
-                                                        context ->
-                                                                setBetterOres(
-                                                                        context.getSource(), true)))
-                                .then(
-                                        literal("disable")
-                                                .executes(
-                                                        context ->
-                                                                setBetterOres(
-                                                                        context.getSource(),
-                                                                        false))))
+                        booleanSetting(
+                                "better_ores",
+                                "Cross-variant ore mining",
+                                config -> config.betterOreVeinMining,
+                                (config, value) -> config.betterOreVeinMining = value))
                 .then(
-                        literal("better_trees")
-                                .then(
-                                        literal("enable")
-                                                .executes(
-                                                        context ->
-                                                                setBetterTrees(
-                                                                        context.getSource(), true)))
-                                .then(
-                                        literal("disable")
-                                                .executes(
-                                                        context ->
-                                                                setBetterTrees(
-                                                                        context.getSource(),
-                                                                        false))))
+                        booleanSetting(
+                                "better_trees",
+                                "Tree-family mining",
+                                config -> config.betterTreeVeinMining,
+                                (config, value) -> config.betterTreeVeinMining = value))
                 .then(
-                        literal("fast_leaf_decay")
+                        booleanSetting(
+                                        "fast_leaf_decay",
+                                        "Fast leaf decay",
+                                        config -> config.fastLeafDecayEnabled,
+                                        (config, value) -> config.fastLeafDecayEnabled = value)
                                 .then(
-                                        literal("enable")
-                                                .executes(
-                                                        context ->
-                                                                setFastLeafDecay(
-                                                                        context.getSource(), true)))
-                                .then(
-                                        literal("disable")
-                                                .executes(
-                                                        context ->
-                                                                setFastLeafDecay(
-                                                                        context.getSource(),
-                                                                        false)))
-                                .then(
-                                        literal("multiplier")
-                                                .then(
-                                                        argument(
-                                                                        "amount",
-                                                                        IntegerArgumentType.integer(
-                                                                                1,
-                                                                                VeinMinerConfig
-                                                                                        .MAX_LEAF_DECAY_SPEED_MULTIPLIER))
-                                                                .executes(
-                                                                        context ->
-                                                                                setLeafDecayMultiplier(
-                                                                                        context
-                                                                                                .getSource(),
-                                                                                        IntegerArgumentType
-                                                                                                .getInteger(
-                                                                                                        context,
-                                                                                                        "amount"))))))
+                                        valueSetting(
+                                                "multiplier",
+                                                "amount",
+                                                IntegerArgumentType.integer(
+                                                        1,
+                                                        VeinMinerConfig
+                                                                .MAX_LEAF_DECAY_SPEED_MULTIPLIER),
+                                                Integer.class,
+                                                "Fast leaf decay multiplier",
+                                                "x",
+                                                config -> config.leafDecaySpeedMultiplier,
+                                                (config, value) ->
+                                                        config.leafDecaySpeedMultiplier = value)))
                 .then(
                         literal("selection")
+                                .executes(context -> showSelection(context.getSource()))
                                 .then(
                                         literal("blocks")
                                                 .then(blockSelectionCommands("allow", block, false))
@@ -384,21 +318,120 @@ public final class VeinMinerCommand {
                                                 .then(tagSelectionCommands("deny", tag, true))));
     }
 
-    private static LiteralArgumentBuilder<CommandSourceStack> limitCommand(
-            final String name, final VeinMinerConfig.EnumBlockCategory category) {
+    private static LiteralArgumentBuilder<CommandSourceStack> booleanSetting(
+            final String name,
+            final String label,
+            final Function<VeinMinerConfig, Boolean> getter,
+            final BiConsumer<VeinMinerConfig, Boolean> setter) {
+        final Command<CommandSourceStack> status =
+                context ->
+                        FEEDBACK.neutral(
+                                context.getSource(),
+                                "%s is %s.",
+                                label,
+                                onOff(getter.apply(VeinMinerConfigManager.getConfig())));
         return literal(name)
+                .executes(status)
+                .then(literal("status").executes(status))
                 .then(
-                        argument(
-                                        "blocks",
-                                        IntegerArgumentType.integer(
-                                                1, VeinMinerConfig.MAX_BLOCKS_PER_VEIN))
+                        literal("enable")
                                 .executes(
                                         context ->
-                                                setLimit(
+                                                setBoolean(
+                                                        context.getSource(), label, setter, true)))
+                .then(
+                        literal("disable")
+                                .executes(
+                                        context ->
+                                                setBoolean(
+                                                        context.getSource(), label, setter, false)))
+                .then(
+                        literal("toggle")
+                                .executes(
+                                        context ->
+                                                setBoolean(
                                                         context.getSource(),
-                                                        category,
-                                                        IntegerArgumentType.getInteger(
-                                                                context, "blocks"))));
+                                                        label,
+                                                        setter,
+                                                        !getter.apply(
+                                                                VeinMinerConfigManager
+                                                                        .getConfig()))));
+    }
+
+    private static int setBoolean(
+            final CommandSourceStack source,
+            final String label,
+            final BiConsumer<VeinMinerConfig, Boolean> setter,
+            final boolean enabled) {
+        return updateConfig(
+                source,
+                config -> setter.accept(config, enabled),
+                label + " is now " + onOff(enabled) + ".");
+    }
+
+    private static <E extends Enum<E>> LiteralArgumentBuilder<CommandSourceStack> enumSetting(
+            final String name,
+            final String label,
+            final E[] values,
+            final Function<E, String> nameOf,
+            final Function<VeinMinerConfig, E> getter,
+            final BiConsumer<VeinMinerConfig, E> setter) {
+        final Command<CommandSourceStack> status =
+                context ->
+                        FEEDBACK.neutral(
+                                context.getSource(),
+                                "%s is %s.",
+                                label,
+                                nameOf.apply(getter.apply(VeinMinerConfigManager.getConfig())));
+        final LiteralArgumentBuilder<CommandSourceStack> node =
+                literal(name).executes(status).then(literal("status").executes(status));
+        for (final E value : values) {
+            node.then(
+                    literal(nameOf.apply(value))
+                            .executes(
+                                    context ->
+                                            updateConfig(
+                                                    context.getSource(),
+                                                    config -> setter.accept(config, value),
+                                                    label
+                                                            + " set to "
+                                                            + nameOf.apply(value)
+                                                            + ".")));
+        }
+        return node;
+    }
+
+    private static <T> LiteralArgumentBuilder<CommandSourceStack> valueSetting(
+            final String name,
+            final String argumentName,
+            final ArgumentType<T> type,
+            final Class<T> valueType,
+            final String label,
+            final String unit,
+            final Function<VeinMinerConfig, T> getter,
+            final BiConsumer<VeinMinerConfig, T> setter) {
+        final Command<CommandSourceStack> status =
+                context ->
+                        FEEDBACK.neutral(
+                                context.getSource(),
+                                "%s is %s%s.",
+                                label,
+                                getter.apply(VeinMinerConfigManager.getConfig()),
+                                unit);
+        return literal(name)
+                .executes(status)
+                .then(literal("status").executes(status))
+                .then(
+                        argument(argumentName, type)
+                                .executes(
+                                        context -> {
+                                            final T value =
+                                                    context.getArgument(argumentName, valueType);
+                                            return updateConfig(
+                                                    context.getSource(),
+                                                    config -> setter.accept(config, value),
+                                                    label + " set to " + value + unit + ".");
+                                        }));
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> blockSelectionCommands(
@@ -525,7 +558,7 @@ public final class VeinMinerCommand {
         try {
             player = source.getPlayerOrException();
         } catch (CommandSyntaxException exception) {
-            return showAdminStatus(source);
+            return showConfigStatus(source);
         }
 
         FEEDBACK.neutral(player, "Status");
@@ -543,11 +576,11 @@ public final class VeinMinerCommand {
                 VeinMinerPlayerSettings.personalWhitelist(player).size());
         FEEDBACK.neutral(
                 player, "Use /veinminer toggle, /veinminer mode <mode>, or /veinminer whitelist.");
-        FEEDBACK.neutral(player, "Operator controls (if permitted): /veinminer admin");
+        FEEDBACK.neutral(player, "Operator controls (if permitted): /veinminer config");
         return 1;
     }
 
-    private static int showAdminStatus(final CommandSourceStack source) {
+    private static int showConfigStatus(final CommandSourceStack source) {
         final VeinMinerConfig config = VeinMinerConfigManager.getConfig();
         FEEDBACK.neutral(
                 source,
@@ -555,34 +588,49 @@ public final class VeinMinerCommand {
                 onOff(config.enableVeinMining),
                 config.defaultActivationMode.serializedName(),
                 config.adjacencyMode.serializedName());
+        showLimits(source);
+        showCosts(source);
+        showSelection(source);
         FEEDBACK.neutral(
+                source,
+                "Trees=%s, ores=%s, fast leaf decay=%s (%dx). Use /veinminer config <setting>.",
+                onOff(config.betterTreeVeinMining),
+                onOff(config.betterOreVeinMining),
+                onOff(config.fastLeafDecayEnabled),
+                config.leafDecaySpeedMultiplier);
+        return 1;
+    }
+
+    private static int showLimits(final CommandSourceStack source) {
+        final VeinMinerConfig config = VeinMinerConfigManager.getConfig();
+        return FEEDBACK.neutral(
                 source,
                 "Limits: ore=%d, tree=%d, other=%d",
                 config.maxOreBlocks,
                 config.maxTreeBlocks,
                 config.maxOtherBlocks);
-        FEEDBACK.neutral(
+    }
+
+    private static int showCosts(final CommandSourceStack source) {
+        final VeinMinerConfig config = VeinMinerConfigManager.getConfig();
+        return FEEDBACK.neutral(
                 source,
                 "Costs/additional block: durability=%d, exhaustion=%s, protect tool=%s at %d remaining",
                 config.durabilityCostPerBlock,
                 config.exhaustionCostPerBlock,
                 onOff(config.stopBeforeBreakingTool),
                 config.minimumRemainingDurability);
-        FEEDBACK.neutral(
+    }
+
+    private static int showSelection(final CommandSourceStack source) {
+        final VeinMinerConfig config = VeinMinerConfigManager.getConfig();
+        return FEEDBACK.neutral(
                 source,
                 "Selection: %d blocks + %d tags allowed; %d blocks + %d tags denied",
                 config.whitelist.size(),
                 config.allowedTags.size(),
                 config.deniedBlocks.size(),
                 config.deniedTags.size());
-        FEEDBACK.neutral(
-                source,
-                "Trees=%s, ores=%s, fast leaf decay=%s (%dx). Use /veinminer admin <setting>.",
-                onOff(config.betterTreeVeinMining),
-                onOff(config.betterOreVeinMining),
-                onOff(config.fastLeafDecayEnabled),
-                config.leafDecaySpeedMultiplier);
-        return 1;
     }
 
     private static int togglePersonal(final CommandSourceStack source)
@@ -719,93 +767,6 @@ public final class VeinMinerCommand {
                 source,
                 config -> config.enableVeinMining = enabled,
                 "Server-wide Vein Miner is now " + onOff(enabled) + ".");
-    }
-
-    private static int setDefaultMode(
-            final CommandSourceStack source, final EnumActivationMode mode) {
-        return updateConfig(
-                source,
-                config -> config.defaultActivationMode = mode,
-                "Default player activation mode set to " + mode.serializedName() + ".");
-    }
-
-    private static int setAdjacency(final CommandSourceStack source, final EnumAdjacencyMode mode) {
-        return updateConfig(
-                source,
-                config -> config.adjacencyMode = mode,
-                "Adjacency mode set to " + mode.serializedName() + ".");
-    }
-
-    private static int setLimit(
-            final CommandSourceStack source,
-            final VeinMinerConfig.EnumBlockCategory category,
-            final int blocks) {
-        return updateConfig(
-                source,
-                config -> {
-                    switch (category) {
-                        case ORE -> config.maxOreBlocks = blocks;
-                        case TREE -> config.maxTreeBlocks = blocks;
-                        case OTHER -> config.maxOtherBlocks = blocks;
-                    }
-                },
-                category.name().toLowerCase() + " limit set to " + blocks + " blocks.");
-    }
-
-    private static int setDurabilityCost(final CommandSourceStack source, final int points) {
-        return updateConfig(
-                source,
-                config -> config.durabilityCostPerBlock = points,
-                "Durability cost set to " + points + " per additional block.");
-    }
-
-    private static int setMinimumDurability(final CommandSourceStack source, final int points) {
-        return updateConfig(
-                source,
-                config -> config.minimumRemainingDurability = points,
-                "Minimum preserved durability set to " + points + ".");
-    }
-
-    private static int setToolProtection(final CommandSourceStack source, final boolean enabled) {
-        return updateConfig(
-                source,
-                config -> config.stopBeforeBreakingTool = enabled,
-                "Tool-break protection is now " + onOff(enabled) + ".");
-    }
-
-    private static int setExhaustionCost(final CommandSourceStack source, final float amount) {
-        return updateConfig(
-                source,
-                config -> config.exhaustionCostPerBlock = amount,
-                "Exhaustion cost set to " + amount + " per additional block.");
-    }
-
-    private static int setBetterOres(final CommandSourceStack source, final boolean enabled) {
-        return updateConfig(
-                source,
-                config -> config.betterOreVeinMining = enabled,
-                "Cross-variant ore mining is now " + onOff(enabled) + ".");
-    }
-
-    private static int setBetterTrees(final CommandSourceStack source, final boolean enabled) {
-        return updateConfig(
-                source,
-                config -> config.betterTreeVeinMining = enabled,
-                "Tree-family mining is now " + onOff(enabled) + ".");
-    }
-
-    private static int setFastLeafDecay(final CommandSourceStack source, final boolean enabled) {
-        return updateConfig(
-                source,
-                config -> config.fastLeafDecayEnabled = enabled,
-                "Fast leaf decay is now " + onOff(enabled) + ".");
-    }
-
-    private static int setLeafDecayMultiplier(final CommandSourceStack source, final int amount) {
-        return updateConfig(
-                source,
-                config -> config.leafDecaySpeedMultiplier = amount,
-                "Fast leaf decay multiplier set to " + amount + "x.");
     }
 
     private static int addGlobalBlock(

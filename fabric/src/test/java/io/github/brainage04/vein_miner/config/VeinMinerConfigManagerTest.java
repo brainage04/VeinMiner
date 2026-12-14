@@ -200,6 +200,20 @@ class VeinMinerConfigManagerTest {
     }
 
     @Test
+    void reloadOfAnUnreadableFileKeepsTheValuesInEffect() throws IOException {
+        final Path path = this.directory.resolve("vein_miner.json");
+        Files.writeString(path, "{\"maxOreBlocks\": 9}");
+        VeinMinerConfigManager.initialize(this.directory);
+
+        final String broken = "{\"maxOreBlocks\": ";
+        Files.writeString(path, broken);
+        assertFalse(VeinMinerConfigManager.reloadFromDisk());
+        assertEquals(9, VeinMinerConfigManager.getConfig().maxOreBlocks);
+        assertFalse(VeinMinerConfigManager.saveToDisk());
+        assertEquals(broken, Files.readString(path));
+    }
+
+    @Test
     void reloadAfterDeletingTheFileRestoresDefaultsAndRecreatesIt() throws IOException {
         final Path path = this.directory.resolve("vein_miner.json");
 

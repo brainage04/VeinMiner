@@ -12,7 +12,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.MinecraftServer;
 
 public final class VeinMinerCommandGameTests {
-    private static final String TAGS = "veinminer admin selection tags ";
+    private static final String TAGS = "veinminer config selection tags ";
 
     private VeinMinerCommandGameTests() {}
 
