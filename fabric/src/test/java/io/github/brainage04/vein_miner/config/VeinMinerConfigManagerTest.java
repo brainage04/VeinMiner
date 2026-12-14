@@ -107,7 +107,6 @@ class VeinMinerConfigManagerTest {
 
     @Test
     void savedConfigLoadsAndSavesWithALineBreak() throws IOException {
-        // ConfigFile writes the same document as this Gson and ends it with a line break.
         final VeinMinerConfig written = VeinMinerConfig.createDefault();
         written.maxOreBlocks = 17;
         final String previous =
@@ -136,6 +135,32 @@ class VeinMinerConfigManagerTest {
         assertEquals(
                 List.of("minecraft:logs"),
                 List.copyOf(VeinMinerConfigManager.getConfig().allowedTags));
+    }
+
+    @Test
+    void missingKeysKeepTheirDefaults() throws IOException {
+        final Path path = this.directory.resolve("vein_miner.json");
+        Files.writeString(path, "{\"selection_blocks_allow\":[\"minecraft:diamond_ore\"]}");
+
+        VeinMinerConfigManager.initialize(this.directory);
+        assertEquals(
+                List.copyOf(VeinMinerConfig.createDefault().allowedTags),
+                List.copyOf(VeinMinerConfigManager.getConfig().allowedTags));
+        assertEquals(
+                VeinMinerConfig.DEFAULT_MAX_ORE_BLOCKS,
+                VeinMinerConfigManager.getConfig().maxOreBlocks);
+    }
+
+    @Test
+    void unknownKeysFailTheLoadAndLeaveTheFileUntouched() throws IOException {
+        final Path path = this.directory.resolve("vein_miner.json");
+        final String oldFormat = "{\"enableVeinMining\": false}";
+        Files.writeString(path, oldFormat);
+
+        VeinMinerConfigManager.initialize(this.directory);
+        assertFalse(VeinMinerConfigManager.reloadFromDisk());
+        assertFalse(VeinMinerConfigManager.saveToDisk());
+        assertEquals(oldFormat, Files.readString(path));
     }
 
     @Test

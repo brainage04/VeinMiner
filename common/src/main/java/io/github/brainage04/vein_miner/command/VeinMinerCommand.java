@@ -600,7 +600,7 @@ public final class VeinMinerCommand {
         final VeinMinerConfig config = VeinMinerConfigManager.getConfig();
         FEEDBACK.neutral(
                 source,
-                "Server config: global=%s, default mode=%s, adjacency=%s",
+                "Server config: enabled=%s, default mode=%s, adjacency=%s",
                 onOff(config.enableVeinMining),
                 config.defaultActivationMode.serializedName(),
                 config.adjacencyMode.serializedName());
