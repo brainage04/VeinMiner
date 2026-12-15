@@ -115,7 +115,7 @@ import net.minecraft.world.phys.Vec3;
 public final class VeinMinerNaturalGallery implements FabricClientGameTest {
     private static final String OUTPUT_DIR_PROPERTY = "vein_miner.gallery.outputDir";
     private static final String ROSTER_PROPERTY = "vein_miner.gallery.roster";
-    private static final String GALLERY_SEED = "8675309";
+    private static final String GALLERY_SEED = requireProperty("gallery.seed");
     private static final int BOT_COUNT = 4;
     private static final String DELUXE_DAVE_NAME = "Deluxe_Dave";
     private static final List<String> DEFAULT_BOT_NAMES = List.of("Sam", "Kai", "Noor", "Maya");
@@ -335,6 +335,9 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
                         minecraftServer -> {
                             final ServerLevel level = minecraftServer.overworld();
                             require(
+                                    level.getSeed() == Long.parseLong(GALLERY_SEED),
+                                    "Wrong gallery world seed: " + level.getSeed());
+                            require(
                                     !level.isFlat(),
                                     "Gallery world must be a normal Overworld, not superflat.");
                             configureDaylightAndRules(minecraftServer);
@@ -360,6 +363,20 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
                         context, server, "VeinMiner Natural Gallery");
                 connected = true;
                 ClientGameTestServers.assertClientWorldAndPlayerAvailable(context);
+                java.util.ServiceLoader.load(FabricClientGameTest.class).stream()
+                        .filter(
+                                provider ->
+                                        provider.type()
+                                                .getName()
+                                                .equals(
+                                                        "io.github.brainage04.gallery.GalleryTerrain"))
+                        .findFirst()
+                        .orElseThrow(
+                                () ->
+                                        new IllegalStateException(
+                                                "Missing GalleryTerrain: run with MMC gallery.init.gradle"))
+                        .get()
+                        .runTest(context);
                 waitForBotSkins(context, roster.jungleBots());
                 applySlimArmOverrideIfPresent(
                         context, roster.jungleBots(), playerName, DELUXE_DAVE_NAME);
@@ -591,6 +608,7 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
                 });
         context.waitTicks(MID_SWING_TICKS);
         clearHudNoise(context);
+        verifyCameraLocked(context, scene.cameraPos(), scene.cameraYaw(), JUNGLE_CAMERA_PITCH);
         captureShot(context, outputDir, SHOT_TREE_BEFORE);
 
         server.runOnServer(
@@ -825,6 +843,7 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
                 });
         context.waitTicks(MID_SWING_TICKS);
         clearHudNoise(context);
+        verifyCameraLocked(context, scene.cameraPos(), scene.cameraYaw(), CAVE_CAMERA_PITCH);
         captureShot(context, outputDir, SHOT_VEIN_BEFORE);
 
         server.runOnServer(
@@ -2360,6 +2379,13 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
                     require(
                             client.player != null,
                             "Client player must be present for camera lock.");
+                    org.slf4j.LoggerFactory.getLogger(VeinMinerNaturalGallery.class)
+                            .info(
+                                    "Gallery position={} yaw={} pitch={} FOV={}",
+                                    client.player.position(),
+                                    client.player.getYRot(),
+                                    client.player.getXRot(),
+                                    client.options.fov().get());
                     final double dist = client.player.position().distanceTo(expectedPos);
                     final float yawDelta =
                             Math.abs(Mth.wrapDegrees(client.player.getYRot() - expectedYaw));
@@ -2368,7 +2394,7 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
                             dist <= CAMERA_LOCK_POS_TOLERANCE
                                     && yawDelta <= CAMERA_LOCK_ANGLE_TOLERANCE
                                     && pitchDelta <= CAMERA_LOCK_ANGLE_TOLERANCE,
-                            "Camera drifted before after-shot (dist="
+                            "Camera drifted before capture (dist="
                                     + dist
                                     + ", yawDelta="
                                     + yawDelta

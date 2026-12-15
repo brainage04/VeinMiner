@@ -1,5 +1,8 @@
 import io.github.brainage04.minecraftmodconventions.gradle.production.ClientGameTestOptions
-import io.github.brainage04.minecraftmodconventions.gradle.production.ClientGameTestProductionRunTask
+import io.github.brainage04.minecraftmodconventions.gradle.production.ClientLaunchEnvironment
+import net.fabricmc.loom.task.prod.ClientProductionRunTask
+import org.gradle.process.ExecSpec
+import org.gradle.work.DisableCachingByDefault
 
 plugins {
 	id 'info.solidsoft.pitest' version '1.19.0'
@@ -113,6 +116,8 @@ def prepareGalleryRun = tasks.register('prepareGalleryRun') {
 				ClientGameTestOptions.DEFAULT_CAPTURE_FPS
 		))
 		options.put("renderDistance", "${galleryViewDistance}")
+		options.put("chatWidth", "1.0")
+		options.put("preferredGraphicsBackend", "\"opengl\"")
 		options.put("renderClouds", "\"true\"")
 		options.put("biomeBlendRadius", "2")
 		options.put("entityDistanceScaling", "1.0")
@@ -122,12 +127,30 @@ def prepareGalleryRun = tasks.register('prepareGalleryRun') {
 	}
 }
 
-tasks.register('captureGallery', ClientGameTestProductionRunTask) {
+@DisableCachingByDefault(because = 'Captures natural-world screenshots on a headless GPU.')
+abstract class NaturalGalleryProductionRunTask extends ClientProductionRunTask {
+	@Override
+	protected void configureCommand(ExecSpec exec) {
+		super.configureCommand(exec)
+		ClientLaunchEnvironment.useX11(exec)
+		exec.environment('ALSOFT_DRIVERS', 'null')
+	}
+}
+
+tasks.register('captureGallery', NaturalGalleryProductionRunTask) {
 	group = 'verification'
 	description = 'Captures natural-world 1920x1080 before/after gallery screenshots without recorder HUD overlays.'
 	dependsOn(galleryGameTestJar, prepareGalleryRun)
 	outputs.dir(galleryOutputDir)
 	doFirst {
+		if (!project.ext.has('galleryTerrain')) {
+			throw new GradleException('Use -I ../MinecraftModConventions/scripts/gallery.init.gradle')
+		}
+		def shader = project.providers.environmentVariable('GALLERY_SHADER').get()
+		if (shader.startsWith('ComplementaryUnbound_')) {
+			def settings = new File(galleryRunDir.get().asFile, "shaderpacks/${shader}.txt")
+			settings.text = 'BORDER_FOG=false\nATM_FOG_MULT=0.50\nATM_FOG_DISTANCE=200\nCLOUD_STYLE_DEFINE=50\n'
+		}
 		def outPath = galleryOutputDir.get().asFile.toPath()
 		if (java.nio.file.Files.exists(outPath)) {
 			try (def stream = java.nio.file.Files.list(outPath)) {
@@ -138,10 +161,9 @@ tasks.register('captureGallery', ClientGameTestProductionRunTask) {
 	}
 	runDir.set(galleryRunDir)
 	mods.from(galleryGameTestJar.flatMap { it.archiveFile })
-	runtimeLibraries.from(configurations.named('productionGameTestRuntimeLibraries'))
-	includeRuntimeLibrariesInClasspath()
-	useXVFB.set(true)
-	silenceAudio.set(true)
+	classpath.from(configurations.named('productionGameTestRuntimeLibraries'))
+	outputs.upToDateWhen { false }
+	programArgs.addAll(['--width', '1920', '--height', '1080'])
 	jvmArgs.addAll(
 			'-Dfabric.client.gametest',
 			'-Dfabric.client.gametest.disableNetworkSynchronizer=true',
