@@ -3119,7 +3119,7 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
                                 CommonListenerCookie.createInitial(profile, false));
                 placed = true;
                 player.connection.handleAcceptPlayerLoad(new ServerboundPlayerLoadedPacket());
-                player.setGameMode(GameType.SURVIVAL);
+                player.setGameMode(GameType.SPECTATOR);
             } catch (RuntimeException exception) {
                 try {
                     if (placed) {
