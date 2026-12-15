@@ -1512,9 +1512,7 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
         CaveCandidate best = null;
         int bestScore = Integer.MIN_VALUE;
 
-        for (int x = spawn.getX() - CAVE_SCAN_RADIUS;
-                x <= spawn.getX() + CAVE_SCAN_RADIUS;
-                x++) {
+        for (int x = spawn.getX() - CAVE_SCAN_RADIUS; x <= spawn.getX() + CAVE_SCAN_RADIUS; x++) {
             for (int z = spawn.getZ() - CAVE_SCAN_RADIUS;
                     z <= spawn.getZ() + CAVE_SCAN_RADIUS;
                     z++) {
