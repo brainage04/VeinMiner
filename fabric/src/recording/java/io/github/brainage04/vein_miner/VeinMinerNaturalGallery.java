@@ -208,7 +208,7 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
     private static final int JUNGLE_INTERIOR_STEP = 24;
     private static final int JUNGLE_INTERIOR_HIT_TARGET = 35;
 
-    private static final int JUNGLE_SCAN_RADIUS = 96;
+    private static final int JUNGLE_SCAN_RADIUS = 2 * JUNGLE_INTERIOR_RADIUS;
     private static final int MIN_MEGA_TREE_HEIGHT = 12;
     private static final int MIN_MEGA_TREE_LOGS = 48;
     private static final int MAX_MEGA_TREE_LOGS = 248;
@@ -229,10 +229,8 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
     private static final int JUNGLE_MIN_DROP_STACKS = 6;
 
     private static final int CAVE_SCAN_RADIUS = 160;
-    private static final int CAVE_SCAN_STEP = 6;
     private static final int CAVE_MIN_Y = -46;
     private static final int CAVE_MAX_Y = -14;
-    private static final int CAVE_Y_STEP = 2;
     private static final int CAVE_MIN_CEILING = 7;
     private static final int CAVE_MIN_ACTOR_HEADROOM = 4;
     private static final int CAVE_CAMERA_DISTANCE = 8;
@@ -1516,11 +1514,11 @@ public final class VeinMinerNaturalGallery implements FabricClientGameTest {
 
         for (int x = spawn.getX() - CAVE_SCAN_RADIUS;
                 x <= spawn.getX() + CAVE_SCAN_RADIUS;
-                x += CAVE_SCAN_STEP) {
+                x++) {
             for (int z = spawn.getZ() - CAVE_SCAN_RADIUS;
                     z <= spawn.getZ() + CAVE_SCAN_RADIUS;
-                    z += CAVE_SCAN_STEP) {
-                for (int y = CAVE_MIN_Y; y <= CAVE_MAX_Y; y += CAVE_Y_STEP) {
+                    z++) {
+                for (int y = CAVE_MIN_Y; y <= CAVE_MAX_Y; y++) {
                     final BlockPos floorPos = new BlockPos(x, y - 1, z);
                     if (!isDeepCaveRock(level.getBlockState(floorPos))) {
                         continue;
