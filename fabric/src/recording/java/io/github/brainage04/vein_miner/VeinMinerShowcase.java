@@ -26,6 +26,7 @@ import java.util.function.ToIntFunction;
 import java.util.regex.Pattern;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
@@ -121,6 +122,9 @@ public final class VeinMinerShowcase {
 
     public static void film(
             final ClientGameTestContext context, final TestDedicatedServerContext server) {
+        check(
+                FabricLoader.getInstance().isModLoaded("telekinesis"),
+                "The film shows Telekinesis: load it in this run, see fabric/build.gradle");
         final int standY =
                 server.computeOnServer(
                         minecraftServer ->
