@@ -28,13 +28,8 @@ dependencies {
 
 // The film also shows a vein mined with Telekinesis, in the JAR that the telekinesis GameTest suite loads.
 afterEvaluate {
-	def telekinesis = configurations.telekinesisMods
-	tasks.named('runClientGameTest') {
-		dependsOn telekinesis
-		jvmArgumentProviders.add({ ["-Dfabric.addMods=${telekinesis.asPath}".toString()] } as CommandLineArgumentProvider)
-	}
 	tasks.withType(net.fabricmc.loom.task.prod.ClientProductionRunTask).configureEach {
-		mods.from(telekinesis)
+		mods.from(configurations.telekinesisMods)
 	}
 }
 
