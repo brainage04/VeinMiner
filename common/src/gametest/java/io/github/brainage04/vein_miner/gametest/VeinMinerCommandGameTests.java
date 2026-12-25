@@ -219,7 +219,7 @@ public final class VeinMinerCommandGameTests {
                                             + "\n- Torch (minecraft:wall_torch)"),
                             Map.entry(
                                     personal + "add iron_ore",
-                                    "Added Iron Ore (minecraft:iron_ore) to your personal whitelist and enabled the filter."),
+                                    "Added Iron Ore (minecraft:iron_ore) to your personal whitelist, which is now in use."),
                             Map.entry(
                                     personal + "add iron_ore",
                                     "Iron Ore (minecraft:iron_ore) is already in your personal whitelist."),

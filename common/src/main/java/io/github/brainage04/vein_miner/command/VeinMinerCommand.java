@@ -867,7 +867,7 @@ public final class VeinMinerCommand {
                             source,
                             Component.literal("Added ")
                                     .append(name)
-                                    .append(" to your personal whitelist and enabled the filter."),
+                                    .append(" to your personal whitelist, which is now in use."),
                             false);
             case ADDED_NOT_SAVED ->
                     FEEDBACK.failure(
