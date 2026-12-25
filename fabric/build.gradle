@@ -26,6 +26,16 @@ dependencies {
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
+// The film also shows a vein mined with Telekinesis, in the JAR that the telekinesis GameTest suite loads.
+afterEvaluate {
+	// Both tasks run the film. The gallery stays without Telekinesis, or its drops would go to the player.
+	['runProductionClientGameTest', 'runVanillaServerClientGameTest'].each { name ->
+		tasks.named(name) {
+			mods.from(configurations.telekinesisMods)
+		}
+	}
+}
+
 clientGameTestRecorder {
 	// The showcase is a film: the recorder's runtime rules judge it in plain runs as well.
 	film = true

@@ -28,8 +28,8 @@ import net.minecraft.world.phys.AABB;
 
 /**
  * The film's scenes: a rock face holding a vanilla ore feature, or a vanilla oak. A scene looks the
- * same at every place it is built, so the two sides of a pair are filmed at twin sites and nothing
- * is rebuilt in front of the camera.
+ * same each time it is built, so both sides of a pair show one vein from one place. It is built
+ * between two stages, off camera.
  */
 final class VeinMinerShowcaseStations {
     private static final int HALF_WIDTH = 3;
@@ -37,7 +37,7 @@ final class VeinMinerShowcaseStations {
     private static final int WALL_DEPTH = 3;
     // The rows of the mixed rock face that are deepslate, from the floor up.
     private static final int DEEPSLATE_ROWS = 2;
-    // Far enough that a site is never in the picture of its twin.
+    // Far enough that the film's site never shows it.
     private static final int SEARCH_SITE_X = 96;
     private static final int SEED_LIMIT = 4000;
     // The tallest vanilla oak (trunk height 4 to 6, TreeFeatures.createStraightBlobTree). Its
@@ -127,7 +127,10 @@ final class VeinMinerShowcaseStations {
                         CLEAR_RADIUS + 3);
         for (Entity entity :
                 level.getEntitiesOfClass(
-                        Entity.class, area, entity -> !(entity instanceof Player))) {
+                        Entity.class,
+                        // Some drops roll out of the site.
+                        area.inflate(CLEAR_RADIUS),
+                        entity -> !(entity instanceof Player))) {
             entity.discard();
         }
         final BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
