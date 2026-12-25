@@ -893,7 +893,7 @@ public final class VeinMinerPolicyGameTests {
                         .anyMatch(
                                 entry ->
                                         entry.modId().equals(VeinMiner.MOD_ID)
-                                                && entry.helpCommand().equals("/veinminer")
+                                                && entry.helpCommand().equals("/veinminer help")
                                                 && entry.adminConfigCommand()
                                                         .equals("/veinminer config"));
         if (!registered) {
