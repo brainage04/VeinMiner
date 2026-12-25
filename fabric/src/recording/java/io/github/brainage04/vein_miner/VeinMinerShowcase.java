@@ -147,6 +147,7 @@ public final class VeinMinerShowcase {
             server.runOnServer(
                     minecraftServer -> {
                         reloadSettings();
+                        turnTelekinesisOff(player(minecraftServer));
                         minecraftServer
                                 .getPlayerList()
                                 .getPlayers()
@@ -236,7 +237,7 @@ public final class VeinMinerShowcase {
             ClientGameTestWaits.waitForWholeView(
                     this.context, RENDER_IDLE_TICKS, LOAD_TIMEOUT_TICKS);
         }
-        boolean atWall = false;
+        boolean atWall = pairs().getFirst().scene().wall();
         for (Pair pair : pairs()) {
             this.filmSide(pair, pair.off(), "off", pair.scene().wall() != atWall);
             this.filmSide(pair, pair.on(), "on", false);
@@ -650,7 +651,7 @@ public final class VeinMinerShowcase {
         final Station station =
                 this.server.computeOnServer(
                         minecraftServer -> this.arrive(minecraftServer, pair, first));
-        this.waitForSite(station);
+        this.waitForSite(station, standZ(pair.scene()));
         this.context.waitTicks(TOOL_NAME_TICKS);
 
         final String id = "veinminer." + pair.id() + "." + half;
@@ -771,12 +772,11 @@ public final class VeinMinerShowcase {
         player.getFoodData().setFoodLevel(FoodConstants.MAX_FOOD);
         player.getFoodData().setSaturation(FoodConstants.START_SATURATION);
         pair.kit().accept(player);
-        final double standZ = scene.wall() ? WALL_STAND_Z : TREE_STAND_Z;
         player.teleportTo(
                 level,
                 SITE_X + 0.5D,
                 this.standY,
-                standZ,
+                standZ(scene),
                 Set.of(),
                 180.0F,
                 scene.wall() ? 0.0F : TREE_PITCH,
@@ -808,7 +808,15 @@ public final class VeinMinerShowcase {
         if (VeinMinerPlayerSettings.activationMode(player) != config.defaultActivationMode) {
             VeinMinerPlayerSettings.setActivationMode(player, config.defaultActivationMode);
         }
-        // Only the pair about Telekinesis turns it on.
+        turnTelekinesisOff(player);
+    }
+
+    private static double standZ(final EnumScene scene) {
+        return scene.wall() ? WALL_STAND_Z : TREE_STAND_Z;
+    }
+
+    /** Only the pair about Telekinesis turns it on. */
+    private static void turnTelekinesisOff(final ServerPlayer player) {
         player.level()
                 .getServer()
                 .getCommands()
@@ -817,10 +825,10 @@ public final class VeinMinerShowcase {
                         "telekinesis disable");
     }
 
-    private void waitForSite(final Station station) {
+    private void waitForSite(final Station station, final double standZ) {
         this.context.waitFor(
                 client ->
-                        Math.abs(client.player.getX() - (station.siteX() + 0.5D)) < 0.1D
+                        Math.abs(client.player.getZ() - standZ) < 0.1D
                                 && station.vein().stream()
                                         .noneMatch(pos -> client.level.getBlockState(pos).isAir()),
                 LOAD_TIMEOUT_TICKS);

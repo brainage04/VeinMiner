@@ -28,7 +28,7 @@ dependencies {
 
 // The film also shows a vein mined with Telekinesis, in the JAR that the telekinesis GameTest suite loads.
 afterEvaluate {
-	tasks.withType(net.fabricmc.loom.task.prod.ClientProductionRunTask).configureEach {
+	tasks.named('runProductionClientGameTest') {
 		mods.from(configurations.telekinesisMods)
 	}
 }
