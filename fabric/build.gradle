@@ -26,6 +26,18 @@ dependencies {
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
+// The film also shows a vein mined with Telekinesis, in the JAR that the telekinesis GameTest suite loads.
+afterEvaluate {
+	def telekinesis = configurations.telekinesisMods
+	tasks.named('runClientGameTest') {
+		dependsOn telekinesis
+		jvmArgumentProviders.add({ ["-Dfabric.addMods=${telekinesis.asPath}".toString()] } as CommandLineArgumentProvider)
+	}
+	tasks.withType(net.fabricmc.loom.task.prod.ClientProductionRunTask).configureEach {
+		mods.from(telekinesis)
+	}
+}
+
 clientGameTestRecorder {
 	// The showcase is a film: the recorder's runtime rules judge it in plain runs as well.
 	film = true

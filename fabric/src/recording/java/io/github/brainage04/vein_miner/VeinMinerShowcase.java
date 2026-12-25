@@ -21,6 +21,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import java.util.function.ToIntFunction;
 import java.util.regex.Pattern;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -35,6 +36,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.PermissionSet;
 import net.minecraft.server.players.NameAndId;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.food.FoodConstants;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.inventory.Slot;
@@ -48,16 +50,14 @@ import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * The client GameTest's film. Each feature is a pair of stages at twin sites: the same view, tool
+ * The client GameTest's film. Each feature is a pair of stages at one site: the same view, tool
  * and input with the feature off, then with it on. The player types the command that switches the
  * feature, looks at the block and holds the attack key, and each stage checks on the server that
  * the blocks its caption names are the blocks that broke.
  */
 @SuppressWarnings("UnstableApiUsage") // Fabric client GameTest API is marked unstable
 public final class VeinMinerShowcase {
-    // Both sites are in one chunk, so moving between them never loads another chunk.
-    private static final int FIRST_SITE_X = 1;
-    private static final int SECOND_SITE_X = 14;
+    private static final int SITE_X = 1;
 
     /** Long enough to read the settings, the longest answer of the film. */
     private static final int READ_TICKS = 3 * SharedConstants.TICKS_PER_SECOND;
@@ -90,7 +90,7 @@ public final class VeinMinerShowcase {
 
     private static final Pattern SUCCESS =
             Pattern.compile(
-                    "\\[VeinMiner] (.* is now |Added |Allowed |Denied |Your personal whitelist \\("
+                    "\\[(?:VeinMiner|Telekinesis)] (.* is now |Added |Allowed |Denied |Your personal whitelist \\("
                             + "|Vein Mining|VeinMiner config and player settings reloaded)");
     private static final int LIMITED_ORES = 4;
     private static final int SLOT_CENTRE = 8;
@@ -100,13 +100,14 @@ public final class VeinMinerShowcase {
     private static final int HIGH_DURABILITY_COST = 64;
     // The durability the worn pickaxe has left, fewer than the vein needs.
     private static final int WORN_DURABILITY = 6;
+    private static final Predicate<ItemStack> IS_RAW_IRON = stack -> stack.is(Items.RAW_IRON);
+    private static final double DROP_RANGE = 8.0D;
     private static final float HUNGRY_EXHAUSTION = FoodConstants.EXHAUSTION_DROP;
 
     private final ClientGameTestContext context;
     private final TestDedicatedServerContext server;
     private final VeinMinerShowcaseStations stations;
     private final int standY;
-    private int siteX = SECOND_SITE_X;
 
     private VeinMinerShowcase(
             final ClientGameTestContext context,
@@ -235,9 +236,11 @@ public final class VeinMinerShowcase {
             ClientGameTestWaits.waitForWholeView(
                     this.context, RENDER_IDLE_TICKS, LOAD_TIMEOUT_TICKS);
         }
+        boolean atWall = false;
         for (Pair pair : pairs()) {
-            this.filmSide(pair, pair.off(), "off");
-            this.filmSide(pair, pair.on(), "on");
+            this.filmSide(pair, pair.off(), "off", pair.scene().wall() != atWall);
+            this.filmSide(pair, pair.on(), "on", false);
+            atWall = pair.scene().wall();
         }
         this.filmCommands("status", "Your status", "What applies to you right now", "veinminer");
         this.filmCommands(
@@ -597,7 +600,35 @@ public final class VeinMinerShowcase {
                                 EnumPlay.MINE,
                                 true,
                                 vein,
-                                "veinminer config enabled enable")));
+                                "veinminer config enabled enable")),
+                new Pair(
+                        "telekinesis",
+                        "Together with the Telekinesis mod",
+                        EnumScene.IRON,
+                        none,
+                        new Side(
+                                "Telekinesis Off: the whole vein drops on the ground",
+                                EnumPlay.MINE,
+                                true,
+                                vein,
+                                player ->
+                                        check(
+                                                !player.getInventory().contains(IS_RAW_IRON)
+                                                        && !drops(player).isEmpty(),
+                                                "The drops must lie in the world"),
+                                "telekinesis disable"),
+                        new Side(
+                                "Telekinesis On: the whole vein goes straight to you",
+                                EnumPlay.MINE,
+                                true,
+                                vein,
+                                player ->
+                                        check(
+                                                player.getInventory().contains(IS_RAW_IRON)
+                                                        && drops(player).isEmpty(),
+                                                "The drops must reach the player, but there lie "
+                                                        + drops(player)),
+                                "telekinesis enable")));
     }
 
     private static String setting(final String key) {
@@ -613,22 +644,22 @@ public final class VeinMinerShowcase {
         return Language.getInstance().getOrDefault(key);
     }
 
-    private void filmSide(final Pair pair, final Side side, final String half) {
-        final int leftSite = this.siteX;
-        this.siteX = leftSite == FIRST_SITE_X ? SECOND_SITE_X : FIRST_SITE_X;
+    private void filmSide(
+            final Pair pair, final Side side, final String half, final boolean startsElsewhere) {
         final boolean first = side == pair.off();
         final Station station =
                 this.server.computeOnServer(
-                        minecraftServer -> {
-                            this.stations.clear(player(minecraftServer).level(), leftSite);
-                            return this.arrive(minecraftServer, pair, first);
-                        });
+                        minecraftServer -> this.arrive(minecraftServer, pair, first));
         this.waitForSite(station);
         this.context.waitTicks(TOOL_NAME_TICKS);
 
         final String id = "veinminer." + pair.id() + "." + half;
         ClientGameTestCommands.clearChat(this.context);
         ClientGameTestStages.markStage(id);
+        if (startsElsewhere) {
+            ClientGameTestStages.allowNewStart(
+                    this.context, "A tree is higher than a rock face, so the player stands back");
+        }
         ClientGameTestRecorder.showStep(this.context, id, pair.title(), side.subtitle());
         for (String typed : side.commands()) {
             this.type(typed);
@@ -728,7 +759,7 @@ public final class VeinMinerShowcase {
             resetSettings(player);
         }
         final EnumScene scene = pair.scene();
-        final Station station = this.stations.build(level, scene, this.siteX);
+        final Station station = this.stations.build(level, scene, SITE_X);
 
         player.setGameMode(GameType.SURVIVAL);
         player.getInventory().clearContent();
@@ -743,7 +774,7 @@ public final class VeinMinerShowcase {
         final double standZ = scene.wall() ? WALL_STAND_Z : TREE_STAND_Z;
         player.teleportTo(
                 level,
-                this.siteX + 0.5D,
+                SITE_X + 0.5D,
                 this.standY,
                 standZ,
                 Set.of(),
@@ -777,6 +808,13 @@ public final class VeinMinerShowcase {
         if (VeinMinerPlayerSettings.activationMode(player) != config.defaultActivationMode) {
             VeinMinerPlayerSettings.setActivationMode(player, config.defaultActivationMode);
         }
+        // Only the pair about Telekinesis turns it on.
+        player.level()
+                .getServer()
+                .getCommands()
+                .performPrefixedCommand(
+                        player.createCommandSourceStack().withSuppressedOutput(),
+                        "telekinesis disable");
     }
 
     private void waitForSite(final Station station) {
@@ -854,6 +892,11 @@ public final class VeinMinerShowcase {
                                 this.standY + 10,
                                 4))
                 .anyMatch(state -> state.is(Blocks.OAK_LEAVES));
+    }
+
+    private static List<ItemEntity> drops(final ServerPlayer player) {
+        return player.level()
+                .getEntitiesOfClass(ItemEntity.class, player.getBoundingBox().inflate(DROP_RANGE));
     }
 
     private static void wearPickaxe(final ServerPlayer player) {
