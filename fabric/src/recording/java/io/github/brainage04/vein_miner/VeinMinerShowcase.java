@@ -91,7 +91,7 @@ public final class VeinMinerShowcase {
     private static final Pattern SUCCESS =
             Pattern.compile(
                     "\\[VeinMiner] (.* is now |Added |Allowed |Denied |Your personal whitelist \\("
-                            + "|Vein Mining|VeinMiner config and player settings reloaded)");
+                            + "|Vein Mining|Reloaded the server and player settings)");
     private static final int LIMITED_ORES = 4;
     private static final int SLOT_CENTRE = 8;
     // AbstractContainerScreen.java:33-34 keeps both to its subclasses.

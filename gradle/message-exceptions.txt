@@ -1,0 +1,2 @@
+RAW_ID | block tag #|^- [a-z_]+:[a-z_/]+$ | a block tag, or a block of a mod that is gone, has no name in the game
+RAW_ID | Torch \(minecraft:wall_torch\) | the game calls the wall torch Torch

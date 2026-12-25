@@ -922,7 +922,9 @@ public final class VeinMinerCommand {
                     source, "Personal whitelist cleared for this session but could not be saved.");
         }
         return FEEDBACK.success(
-                source, "Personal whitelist cleared; the empty filter remains enabled.", false);
+                source,
+                "Personal whitelist cleared and in use, so nothing is vein mined now.",
+                false);
     }
 
     private static int listPersonalWhitelist(final CommandSourceStack source, final int page)
@@ -1053,7 +1055,8 @@ public final class VeinMinerCommand {
             final Function<String, Component> label,
             final int requestedPage) {
         if (entries.isEmpty()) {
-            return FEEDBACK.neutral(source, title + " is empty.");
+            return FEEDBACK.rows(
+                    source, AnswerRows.create().row(Cell.of(Component.literal(title), "none")));
         }
         final int pageCount = (entries.size() + LIST_PAGE_SIZE - 1) / LIST_PAGE_SIZE;
         if (requestedPage > pageCount) {
@@ -1117,7 +1120,7 @@ public final class VeinMinerCommand {
                     "Failed to reload %s. Check the server logs.",
                     failedFiles(configReloaded, playersReloaded));
         }
-        return FEEDBACK.success(source, "VeinMiner config and player settings reloaded.", true);
+        return FEEDBACK.success(source, "Reloaded the server and player settings.", true);
     }
 
     private static String failedFiles(final boolean configReloaded, final boolean playersReloaded) {
