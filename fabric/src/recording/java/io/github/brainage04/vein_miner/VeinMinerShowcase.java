@@ -50,8 +50,8 @@ import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * The client GameTest's film. Each feature is a pair of stages at one site: the same view, tool
- * and input with the feature off, then with it on. The player types the command that switches the
+ * The client GameTest's film. Each feature is a pair of stages at one site: the same view, tool and
+ * input with the feature off, then with it on. The player types the command that switches the
  * feature, looks at the block and holds the attack key, and each stage checks on the server that
  * the blocks its caption names are the blocks that broke.
  */

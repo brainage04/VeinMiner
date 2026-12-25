@@ -127,7 +127,10 @@ final class VeinMinerShowcaseStations {
                         CLEAR_RADIUS + 3);
         for (Entity entity :
                 level.getEntitiesOfClass(
-                        Entity.class, area, entity -> !(entity instanceof Player))) {
+                        Entity.class,
+                        // Some drops roll out of the site.
+                        area.inflate(CLEAR_RADIUS),
+                        entity -> !(entity instanceof Player))) {
             entity.discard();
         }
         final BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
