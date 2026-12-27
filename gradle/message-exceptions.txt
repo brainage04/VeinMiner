@@ -4,5 +4,5 @@ RAW_ID | ^- [a-z0-9_.-]+:[a-z0-9_./-]+$ | Selection lists include tags and missi
 RAW_ID | ^(- Torch \(minecraft:wall_torch\)|\[VeinMiner\] Allowed Torch \(minecraft:wall_torch\)\.)$ | The wall and floor torches share a display name.
 YELLOW | ^\[VeinMiner\] (Denied block tags|Denied blocks|Explicitly allowed blocks|Your personal whitelist) is empty\.$ | BrainageLib 3.2.0 uses yellow for an empty list.
 YELLOW | ^\[VeinMiner\] Run this command again within 10 seconds to clear the global explicit-block whitelist\.$ | The warning precedes a destructive change to the global whitelist.
-COLORS | ^\[VeinMiner\] Personal whitelist cleared; the empty filter remains enabled\.$ | The reply confirms a successful clear without changing the filter state.
+COLORS | ^\[VeinMiner\] Personal whitelist cleared\x3B the empty filter remains enabled\.$ | The reply confirms a successful clear without changing the filter state.
 LABEL_REPEATED | ^\[VeinMiner\] VeinMiner config and player settings reloaded\.$ | The operator broadcast names the config that was reloaded.
