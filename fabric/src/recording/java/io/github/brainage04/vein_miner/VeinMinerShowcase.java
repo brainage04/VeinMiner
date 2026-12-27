@@ -69,7 +69,6 @@ public final class VeinMinerShowcase {
     // Low enough that the horizon still moves in the picture's middle once the leaves are gone
     // (R19).
     private static final float TREE_PITCH = -15.0F;
-    private static final int TYPE_VISIBLE_TICKS = 8;
     private static final int COMMAND_SETTLE_TICKS = 4;
     // How long a new tool's name stays over the hotbar by default (Hud.java:1201).
     private static final int TOOL_NAME_TICKS = 40;
@@ -742,7 +741,7 @@ public final class VeinMinerShowcase {
         // The chat screen stands still so that the command can be read.
         ClientGameTestStages.hold(
                 () -> {
-                    ClientGameTestCommands.typeCommand(this.context, line, TYPE_VISIBLE_TICKS);
+                    ClientGameTestCommands.typeCommand(this.context, line);
                     this.context.waitTicks(COMMAND_SETTLE_TICKS);
                 });
         final List<String> lines = ClientGameTestCommands.chatLines(this.context);
