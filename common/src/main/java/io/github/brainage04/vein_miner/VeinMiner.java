@@ -43,6 +43,6 @@ public final class VeinMiner {
                         "Mines connected ore and tree blocks using per-player activation and selection controls.",
                         "/veinminer",
                         "/veinminer config"));
-        LOGGER.info("{} initialised.", MOD_NAME);
+        LOGGER.info("{} initialized.", MOD_NAME);
     }
 }

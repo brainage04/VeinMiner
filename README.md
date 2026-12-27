@@ -41,7 +41,7 @@ Every setting except the selection lists also takes `status`, and on/off setting
 - `/veinminer config enabled enable | disable` - turns VeinMiner on or off for the whole server
 - `/veinminer config reload` - reads both config files again
 - `/veinminer config default_mode while_sneaking | while_not_sneaking | always | never` - the mode players start with, until they pick their own
-- `/veinminer config adjacency faces | faces_edges | faces_edges_corners` - which neighbouring blocks count as connected, as in Features (default: `faces_edges_corners`)
+- `/veinminer config adjacency faces | faces_edges | faces_edges_corners` - which neighboring blocks count as connected, as in Features (default: `faces_edges_corners`)
 - `/veinminer config limit ore | tree | other <blocks>` - the most blocks one break can mine, counting the block you broke (defaults: 128, 256 and 64)
 - `/veinminer config durability cost <points>` - the durability each extra block costs the tool (default: 1)
 - `/veinminer config durability minimum_remaining <points>` - the durability the tool keeps, so mining stops before it drops below this (default: 1)
@@ -58,7 +58,7 @@ Every setting except the selection lists also takes `status`, and on/off setting
 - `/veinminer config selection tags allow | deny add | remove <tag-id>`
 - `/veinminer config selection tags allow | deny list [<page>]`
 
-VeinMiner also uses BrainageLib's `/brainagelib` commands, listed in [BrainageLib's README](https://github.com/brainage04/BrainageLib#commands).
+VeinMiner also uses [BrainageLib's `/brainagelib` commands](https://github.com/brainage04/BrainageLib#commands).
 
 ## Config
 
