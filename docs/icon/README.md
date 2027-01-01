@@ -23,7 +23,7 @@ is **not** a game screenshot and no shader pack is used.
   sprite (68 opaque texels -> 208 faces, 0.34 units thick), posed statically, with no swing
   and no motion lines.
 - Imagery provenance: genuine client-jar textures from the **Minecraft 26.2** merged
-  client jar `/home/thomas/.gradle/caches/fabric-loom/26.2/minecraft-merged.jar`:
+  client jar `<gradle-home>/caches/fabric-loom/26.2/minecraft-merged.jar`:
   - `assets/minecraft/textures/block/deepslate_diamond_ore.png`, sha256 `0acd146e99716a104c6053198fa51fe0d1ef464501c123ae9a56ba3f6f957dd7`
   - `assets/minecraft/textures/item/diamond_pickaxe.png`, sha256 `dfec8e1467b335133521a42c8fde0f124ba7b5c45c0a84fba789736df4f92325`
 
@@ -31,9 +31,9 @@ is **not** a game screenshot and no shader pack is used.
   members (`provenance/source/texture-verification.json`). Re-extract with:
 
   ```
-  unzip -p /home/thomas/.gradle/caches/fabric-loom/26.2/minecraft-merged.jar \
+  unzip -p <gradle-home>/caches/fabric-loom/26.2/minecraft-merged.jar \
         assets/minecraft/textures/block/deepslate_diamond_ore.png > deepslate_diamond_ore.png
-  unzip -p /home/thomas/.gradle/caches/fabric-loom/26.2/minecraft-merged.jar \
+  unzip -p <gradle-home>/caches/fabric-loom/26.2/minecraft-merged.jar \
         assets/minecraft/textures/item/diamond_pickaxe.png    > diamond_pickaxe.png
   ```
 
