@@ -146,6 +146,70 @@ class VeinSearchTest {
     }
 
     @Test
+    void aLargeCallerLimitCannotOverflowTheVisitedSetCapacity() {
+        final BlockPos origin = new BlockPos(0, 64, 0);
+        assertEquals(
+                List.of(origin.east().asLong()),
+                VeinSearch.connectedBlocks(
+                        origin,
+                        Integer.MAX_VALUE,
+                        EnumAdjacencyMode.FACES,
+                        ALL_LOADED,
+                        origin.east()::equals));
+    }
+
+    @Test
+    void aLongVeinStopsAtTheServerLimitWithoutRecursion() {
+        final LongArrayList vein =
+                VeinSearch.connectedBlocks(
+                        BlockPos.ZERO,
+                        4096,
+                        EnumAdjacencyMode.FACES,
+                        ALL_LOADED,
+                        pos -> pos.getX() > 0 && pos.getY() == 0 && pos.getZ() == 0);
+        assertEquals(4095, vein.size());
+        assertEquals(new BlockPos(4095, 0, 0).asLong(), vein.getLong(4094));
+    }
+
+    @Test
+    void packingDoesNotConnectOppositeEndsOfADimension() {
+        for (BlockPos edge :
+                List.of(
+                        new BlockPos(0, 2047, 0),
+                        new BlockPos(0, -2048, 0),
+                        new BlockPos(33554431, 0, 0),
+                        new BlockPos(0, 0, -33554432))) {
+            final List<BlockPos> candidates = new ArrayList<>();
+            VeinSearch.connectedBlocks(
+                    edge,
+                    10,
+                    EnumAdjacencyMode.FACES,
+                    ALL_LOADED,
+                    pos -> {
+                        candidates.add(pos);
+                        return false;
+                    });
+            assertEquals(5, candidates.size());
+            assertTrue(candidates.stream().allMatch(p -> p.distManhattan(edge) == 1));
+        }
+    }
+
+    @Test
+    void aRevokedChunkTicketStopsAnAlreadyDiscoveredBreak() {
+        final BlockPos origin = new BlockPos(15, 64, 0);
+        final BlockPos target = origin.east();
+        final boolean[] loaded = {true};
+        final VeinSearch.ILoadedChunks chunks = (x, z) -> x != 2 || z != 1 || loaded[0];
+        assertEquals(
+                List.of(target.asLong()),
+                VeinSearch.connectedBlocks(
+                        origin, 2, EnumAdjacencyMode.FACES, chunks, target::equals));
+        loaded[0] = false;
+        assertFalse(VeinSearch.isAreaLoaded(chunks, target));
+        assertTrue(VeinSearch.isAreaLoaded(chunks, origin));
+    }
+
+    @Test
     void nearerBlocksComeFirstAndTheCapCutsTheFarEnd() {
         final BlockPos origin = new BlockPos(0, 64, 0);
         final Predicate<BlockPos> line =

@@ -41,6 +41,34 @@ public class VeinMinerPolicyGameTest {
     }
 
     @GameTest
+    public void listenerBreaksDoNotStartVeinsOrInheritCosts(final GameTestHelper context) {
+        VeinMinerPolicyGameTests.listenerBreaksDoNotStartVeinsOrInheritCosts(
+                context, VeinMinerFabricBreakInterference.INSTANCE);
+    }
+
+    @GameTest
+    public void policyChangesStopQueuedBreaks(final GameTestHelper context) {
+        VeinMinerPolicyGameTests.policyChangesStopQueuedBreaks(
+                context, VeinMinerFabricBreakInterference.INSTANCE);
+    }
+
+    @GameTest
+    public void bareHandVeinStopsOnToolChange(final GameTestHelper context) {
+        VeinMinerPolicyGameTests.bareHandVeinStopsOnToolChange(
+                context, VeinMinerFabricBreakInterference.INSTANCE);
+    }
+
+    @GameTest
+    public void allowedTagCannotMineBedrockInSurvival(final GameTestHelper context) {
+        VeinMinerPolicyGameTests.allowedTagCannotMineBedrockInSurvival(context);
+    }
+
+    @GameTest
+    public void creativeDoesNotSpendDurabilityOrDropLoot(final GameTestHelper context) {
+        VeinMinerPolicyGameTests.creativeDoesNotSpendDurabilityOrDropLoot(context);
+    }
+
+    @GameTest
     public void queuedDecayHonoursDisableAndShutdown(final GameTestHelper context) {
         VeinMinerLeafGameTests.queuedDecayHonoursDisableAndShutdown(context);
     }

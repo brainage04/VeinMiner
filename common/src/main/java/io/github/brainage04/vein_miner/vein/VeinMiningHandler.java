@@ -9,6 +9,7 @@ import it.unimi.dsi.fastutil.longs.LongArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.BooleanSupplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -28,36 +29,83 @@ public final class VeinMiningHandler {
     private static final String CONVENTION_TAG_NAMESPACE = "c";
     private static final String CONVENTION_ORE_TAG_PREFIX = "ores/";
     private static final String CONVENTION_RAW_STORAGE_TAG_PREFIX = "storage_blocks/raw_";
-    private static final ThreadLocal<MiningContext> MINING_CONTEXT = new ThreadLocal<>();
-    private static PendingVein pendingVein;
-    private static boolean miningVein;
-    private static @Nullable ItemStack toolMiningExtraBlock;
+    private static final ThreadLocal<BreakFrame> BREAK = new ThreadLocal<>();
+
+    // Only a top-level destroyBlock can start a vein. A listener may itself destroy
+    // blocks during either the origin or an extra break. Those calls must neither
+    // replace the pending origin nor inherit the extra block's costs.
+    private static final class BreakFrame {
+        final boolean origin;
+        final @Nullable MiningContext costs;
+        @Nullable MiningContext nextCosts;
+        @Nullable PendingVein pending;
+        @Nullable ItemStack miningTool;
+
+        BreakFrame(@Nullable final BreakFrame parent) {
+            this.origin = parent == null;
+            this.costs = parent == null ? null : parent.nextCosts;
+        }
+    }
 
     private VeinMiningHandler() {}
 
+    public static boolean duringBlockBreak(
+            final ServerPlayer player, final BlockPos pos, final BooleanSupplier destroy) {
+        final BreakFrame parent = BREAK.get();
+        final BreakFrame frame = new BreakFrame(parent);
+        BREAK.set(frame);
+        try {
+            final boolean destroyed = destroy.getAsBoolean();
+            final PendingVein pending = frame.pending;
+            if (destroyed
+                    && pending != null
+                    && pending.player == player
+                    && pending.originPos.equals(pos)
+                    && player.level() == pending.level
+                    // NeoForge can report success even if onDestroyedByPlayer kept the block.
+                    && !pending.level.getBlockState(pos).is(pending.originState.getBlock())) {
+                mineConnectedBlocks(pending, frame);
+            }
+            return destroyed;
+        } finally {
+            if (parent == null) {
+                BREAK.remove();
+            } else {
+                BREAK.set(parent);
+            }
+        }
+    }
+
     public static boolean isMiningAdditionalBlock() {
-        return MINING_CONTEXT.get() != null;
+        final BreakFrame frame = BREAK.get();
+        return frame != null && frame.costs != null;
     }
 
     public static void mineWithConfiguredWear(final ItemStack tool, final Runnable mineBlock) {
-        toolMiningExtraBlock = tool;
+        final BreakFrame frame = BREAK.get();
+        if (frame == null || frame.costs == null) {
+            mineBlock.run();
+            return;
+        }
+        final ItemStack previous = frame.miningTool;
+        frame.miningTool = tool;
         try {
             mineBlock.run();
         } finally {
-            toolMiningExtraBlock = null;
+            frame.miningTool = previous;
         }
     }
 
     public static int toolWear(final ItemStack tool, final int amount) {
-        final MiningContext context = MINING_CONTEXT.get();
-        return context == null || tool != toolMiningExtraBlock || amount <= 0
+        final BreakFrame frame = BREAK.get();
+        return frame == null || frame.costs == null || tool != frame.miningTool || amount <= 0
                 ? amount
-                : context.durabilityCost;
+                : frame.costs.durabilityCost;
     }
 
     public static float additionalBlockExhaustionCost() {
-        final MiningContext context = MINING_CONTEXT.get();
-        return context == null ? 0.0F : context.exhaustionCost;
+        final BreakFrame frame = BREAK.get();
+        return frame == null || frame.costs == null ? 0.0F : frame.costs.exhaustionCost;
     }
 
     public static boolean beforeBlockBreak(
@@ -66,8 +114,9 @@ public final class VeinMiningHandler {
             final BlockPos pos,
             final BlockState state,
             @Nullable final net.minecraft.world.level.block.entity.BlockEntity blockEntity) {
-        pendingVein = null;
-        if (miningVein
+        final BreakFrame frame = BREAK.get();
+        if (frame == null
+                || !frame.origin
                 || !(world instanceof ServerLevel level)
                 || !(player instanceof ServerPlayer serverPlayer)) {
             return true;
@@ -83,38 +132,35 @@ public final class VeinMiningHandler {
         }
 
         final ItemStack held = serverPlayer.getMainHandItem();
-        pendingVein =
+        frame.pending =
                 new PendingVein(
                         level, serverPlayer, pos.immutable(), state, held.isEmpty() ? null : held);
         return true;
     }
 
-    public static void completeBlockBreak(
-            final ServerPlayer player, final BlockPos pos, final boolean destroyed) {
-        if (miningVein) {
-            return;
-        }
-
-        final PendingVein pending = pendingVein;
-        pendingVein = null;
-        if (!destroyed
-                || pending == null
-                || pending.player != player
-                || !pending.originPos.equals(pos)
-                // NeoForge reports a successful break even when the block's onDestroyedByPlayer
-                // kept it in the world.
-                || pending.level.getBlockState(pos).is(pending.originState.getBlock())) {
-            return;
-        }
-
-        mineConnectedBlocks(pending);
+    private static boolean canMine(
+            final ServerPlayer player,
+            final ServerLevel level,
+            final BlockPos pos,
+            final BlockState state) {
+        // destroyBlock is also callable directly, without the normal mining-time
+        // check. An allowed tag must not turn an unbreakable block into loot.
+        return (player.getAbilities().instabuild || state.getDestroySpeed(level, pos) >= 0)
+                && VeinMiner.platform().canHarvest(player, level, pos, state);
     }
 
-    private static void mineConnectedBlocks(final PendingVein pending) {
+    private static void mineConnectedBlocks(final PendingVein pending, final BreakFrame frame) {
         final VeinMinerConfig config = VeinMinerConfigManager.getConfig();
+        if (!config.enableVeinMining
+                || !pending.player.mayInteract(pending.level, pending.originPos)
+                || !config.isBlockWhitelisted(pending.originState)
+                || !VeinMinerPlayerSettings.allowsBlock(pending.player, pending.originState)) {
+            return;
+        }
         final VeinMinerConfig.Selection selection = config.selection();
         final EnumBlockCategory category = config.category(pending.originState);
-        final int maxBlocks = config.maxBlocks(category);
+        final int maxBlocks =
+                Math.min(config.maxBlocks(category), VeinMinerConfig.MAX_BLOCKS_PER_VEIN);
         if (maxBlocks <= 1) {
             return;
         }
@@ -129,6 +175,8 @@ public final class VeinMiningHandler {
                 category == EnumBlockCategory.OTHER
                         ? selection.allowedTags().stream().filter(pending.originState::is).toList()
                         : List.of();
+        final VeinSearch.ILoadedChunks chunks =
+                (chunkX, chunkZ) -> chunkSource.getChunkNow(chunkX, chunkZ) != null;
         final LongArrayList connected =
                 VeinSearch.connectedBlocks(
                         pending.originPos,
@@ -138,7 +186,7 @@ public final class VeinMiningHandler {
                         // ticket still allows FULL (ServerChunkCache.java:175-203,
                         // GenerationChunkHolder.java:260-262), so a chunk with a ticket that is
                         // still loading or generating does not count.
-                        (chunkX, chunkZ) -> chunkSource.getChunkNow(chunkX, chunkZ) != null,
+                        chunks,
                         neighborPos -> {
                             if (!pending.player.mayInteract(level, neighborPos)) {
                                 return false;
@@ -154,56 +202,57 @@ public final class VeinMiningHandler {
                                             config,
                                             originOreFamilies,
                                             originTags)
-                                    && VeinMiner.platform()
-                                            .canHarvest(
-                                                    pending.player,
-                                                    level,
-                                                    neighborPos,
-                                                    neighborState);
+                                    && canMine(pending.player, level, neighborPos, neighborState);
                         });
 
-        miningVein = true;
         final MiningContext context =
                 new MiningContext(config.durabilityCostPerBlock, config.exhaustionCostPerBlock);
-        try {
-            for (long packedPos : connected) {
-                final BlockPos targetPos = BlockPos.of(packedPos);
-                // Another mod's break listener may move the world border or change the ops
-                // while earlier blocks of the vein break.
-                if (!pending.player.mayInteract(pending.level, targetPos)) {
-                    continue;
-                }
-                final ItemStack currentTool = pending.player.getMainHandItem();
-                if ((pending.tool != null && (currentTool != pending.tool || currentTool.isEmpty()))
-                        || !canAffordAdditionalBlock(currentTool, config)) {
-                    break;
-                }
-                final BlockState targetState = pending.level.getBlockState(targetPos);
-                if (!selection.allows(targetState)
-                        || !VeinMinerPlayerSettings.allowsBlock(pending.player, targetState)
-                        || !isEquivalentTarget(
-                                pending.originState,
-                                targetState,
-                                category,
-                                config,
-                                originOreFamilies,
-                                originTags)
-                        || !VeinMiner.platform()
-                                .canHarvest(
-                                        pending.player, pending.level, targetPos, targetState)) {
-                    continue;
-                }
-
-                MINING_CONTEXT.set(context);
-                try {
-                    pending.player.gameMode.destroyBlock(targetPos);
-                } finally {
-                    MINING_CONTEXT.remove();
-                }
+        for (long packedPos : connected) {
+            // Listeners on earlier breaks may move the player, change policy,
+            // revoke a chunk ticket, switch tools, or move the world border.
+            final ServerPlayer player = pending.player;
+            if (player.level() != level
+                    || !player.isAlive()
+                    || player.isSpectator()
+                    || VeinMinerConfigManager.getConfig() != config
+                    || !config.enableVeinMining
+                    || config.durabilityCostPerBlock != context.durabilityCost
+                    || config.exhaustionCostPerBlock != context.exhaustionCost
+                    || !VeinMinerPlayerSettings.shouldActivate(player)) {
+                break;
             }
-        } finally {
-            MINING_CONTEXT.remove();
-            miningVein = false;
+            final ItemStack tool = player.getMainHandItem();
+            if (pending.tool == null ? !tool.isEmpty() : tool != pending.tool || tool.isEmpty()) {
+                break;
+            }
+            if (!player.getAbilities().instabuild && !canAffordAdditionalBlock(tool, config)) {
+                break;
+            }
+            final BlockPos targetPos = BlockPos.of(packedPos);
+            if (!player.mayInteract(level, targetPos)
+                    || !VeinSearch.isAreaLoaded(chunks, targetPos)) {
+                continue;
+            }
+            final BlockState targetState = level.getBlockState(targetPos);
+            if (!config.isBlockWhitelisted(targetState)
+                    || !VeinMinerPlayerSettings.allowsBlock(player, targetState)
+                    || !isEquivalentTarget(
+                            pending.originState,
+                            targetState,
+                            category,
+                            config,
+                            originOreFamilies,
+                            originTags)
+                    || !canMine(player, level, targetPos, targetState)) {
+                continue;
+            }
+
+            frame.nextCosts = context;
+            try {
+                player.gameMode.destroyBlock(targetPos);
+            } finally {
+                frame.nextCosts = null;
+            }
         }
     }
 
