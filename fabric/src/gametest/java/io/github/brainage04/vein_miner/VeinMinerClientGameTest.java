@@ -5,6 +5,8 @@ import static io.github.brainage04.vein_miner.gametest.VeinMinerTestFixtures.con
 import com.mojang.authlib.GameProfile;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import io.github.brainage04.brainagelib.gametest.ChatFit;
+import io.github.brainage04.brainagelib.gametest.CommandAnswers;
+import io.github.brainage04.brainagelib.mixin.ParseBoxResultAccessMixin;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestCommands;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestServers;
 import io.github.brainage04.minecraftmodconventions.GameTestRecorderEnvironment;
@@ -18,8 +20,10 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.commands.CommandSource;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.Commands;
+import net.minecraft.commands.ParseContext;
+import net.minecraft.commands.arguments.ValidationWrapper;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.commands.FunctionCommand;
 import net.minecraft.server.dedicated.DedicatedServer;
@@ -35,6 +39,8 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.CommandBlockEntity;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec2;
+import net.minecraft.world.phys.Vec3;
 
 @SuppressWarnings("UnstableApiUsage") // Fabric client GameTest API is marked unstable
 public class VeinMinerClientGameTest implements FabricClientGameTest {
@@ -85,7 +91,14 @@ public class VeinMinerClientGameTest implements FabricClientGameTest {
         checkConfig(server, server.createCommandSourceStack(), true, "console");
         checkConfig(
                 server,
-                Commands.createCompilationContext(LevelBasedPermissionSet.OWNER),
+                new CommandSourceStack(
+                        CommandSource.NULL,
+                        Vec3.ZERO,
+                        Vec2.ZERO,
+                        null,
+                        LevelBasedPermissionSet.OWNER,
+                        Component.empty(),
+                        null),
                 false,
                 "function compiled at the console's level");
         checkConfigRuns(server, owner);
@@ -96,8 +109,7 @@ public class VeinMinerClientGameTest implements FabricClientGameTest {
         for (CommandSourceStack source :
                 List.of(owner.createCommandSourceStack(), server.createCommandSourceStack())) {
             try {
-                if (server.getCommands().getDispatcher().execute("veinminer config status", source)
-                        != 1) {
+                if (CommandAnswers.execute(source, "veinminer config status") != 1) {
                     throw new AssertionError(source.getTextName() + " got no config status");
                 }
             } catch (final CommandSyntaxException denied) {
@@ -112,10 +124,20 @@ public class VeinMinerClientGameTest implements FabricClientGameTest {
             final CommandSourceStack source,
             final boolean allowed,
             final String role) {
+        final ParseContext context =
+                source.getServer() != null
+                        ? ParseContext.of(source)
+                        : new ParseContext.Simple(
+                                source.permissions(),
+                                server.reloadableRegistries().lookup(),
+                                source.enabledFeatures(),
+                                ValidationWrapper.Provider.IMMEDIATE);
         final boolean usable =
-                !server.getCommands()
-                        .getDispatcher()
-                        .parse("veinminer config status", source)
+                !((ParseBoxResultAccessMixin)
+                                server.getCommands()
+                                        .parseBox()
+                                        .parse("veinminer config status", context))
+                        .brainagelib$parseResults()
                         .getReader()
                         .canRead();
         if (usable != allowed) {

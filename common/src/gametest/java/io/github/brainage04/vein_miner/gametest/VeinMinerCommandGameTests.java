@@ -1,6 +1,5 @@
 package io.github.brainage04.vein_miner.gametest;
 
-import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.Suggestion;
 import io.github.brainage04.brainagelib.gametest.CapturedCommandOutput;
@@ -13,8 +12,10 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.ServerPlayerSuggestionContext;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -133,39 +134,46 @@ public final class VeinMinerCommandGameTests {
 
     public static void selectionTagCommandsAcceptNamespacedIds(final GameTestHelper helper) {
         final MinecraftServer server = helper.getLevel().getServer();
-        final CommandDispatcher<CommandSourceStack> dispatcher =
-                server.getCommands().getDispatcher();
         final CommandSourceStack source = server.createCommandSourceStack();
         final VeinMinerConfig config = VeinMinerConfigManager.getConfig();
         final LinkedHashSet<String> allowed = new LinkedHashSet<>(config.allowedTags);
         final LinkedHashSet<String> denied = new LinkedHashSet<>(config.deniedTags);
+        final GameTestPlayer operator =
+                GameTestPlayer.join(helper, "VmTagSuggest").gameMode(GameType.SURVIVAL);
         try {
+            server.getPlayerList()
+                    .op(
+                            operator.player().nameAndId(),
+                            Optional.of(LevelBasedPermissionSet.GAMEMASTER),
+                            Optional.empty());
             config.allowedTags.clear();
             config.deniedTags.clear();
 
-            run(dispatcher, source, TAGS + "allow add c:ores");
-            run(dispatcher, source, TAGS + "allow add planks");
-            run(dispatcher, source, TAGS + "deny add minecraft:logs");
+            run(source, TAGS + "allow add c:ores");
+            run(source, TAGS + "allow add planks");
+            run(source, TAGS + "deny add minecraft:logs");
             assertSelection(List.of("c:ores", "minecraft:planks"), config.allowedTags, "allowed");
             assertSelection(List.of("minecraft:logs"), config.deniedTags, "denied");
-            run(dispatcher, source, TAGS + "allow list");
-            run(dispatcher, source, TAGS + "deny list 1");
+            run(source, TAGS + "allow list");
+            run(source, TAGS + "deny list 1");
 
-            final List<String> removable = suggestions(dispatcher, source, TAGS + "allow remove ");
+            final List<String> removable = suggestions(operator.player(), TAGS + "allow remove ");
             assertTrue(
                     removable.equals(List.of("c:ores", "minecraft:planks")),
                     "Expected remove to suggest the allowed tags, got " + removable);
             assertTrue(
-                    suggestions(dispatcher, source, TAGS + "deny add minecraft:lo")
+                    suggestions(operator.player(), TAGS + "deny add minecraft:lo")
                             .contains("minecraft:logs"),
                     "Expected add to suggest block tags");
 
-            run(dispatcher, source, TAGS + "allow remove c:ores");
-            run(dispatcher, source, TAGS + "allow remove minecraft:planks");
-            run(dispatcher, source, TAGS + "deny remove logs");
+            run(source, TAGS + "allow remove c:ores");
+            run(source, TAGS + "allow remove minecraft:planks");
+            run(source, TAGS + "deny remove logs");
             assertSelection(List.of(), config.allowedTags, "allowed");
             assertSelection(List.of(), config.deniedTags, "denied");
         } finally {
+            server.getPlayerList().deop(operator.player().nameAndId());
+            operator.close();
             config.allowedTags = allowed;
             config.deniedTags = denied;
             VeinMinerConfigManager.saveToDisk();
@@ -174,8 +182,7 @@ public final class VeinMinerCommandGameTests {
     }
 
     public static void blockMessagesShowNamesAndIds(final GameTestHelper helper) {
-        final CommandDispatcher<CommandSourceStack> dispatcher =
-                helper.getLevel().getServer().getCommands().getDispatcher();
+        final MinecraftServer server = helper.getLevel().getServer();
         final VeinMinerConfig config = VeinMinerConfigManager.getConfig();
         final LinkedHashSet<String> allowed = config.whitelist;
         final LinkedHashSet<String> denied = config.deniedBlocks;
@@ -190,6 +197,11 @@ public final class VeinMinerCommandGameTests {
                         .withPermission(LevelBasedPermissionSet.GAMEMASTER);
         final List<String> wrong = new ArrayList<>();
         try {
+            server.getPlayerList()
+                    .op(
+                            fixture.player().nameAndId(),
+                            Optional.of(LevelBasedPermissionSet.GAMEMASTER),
+                            Optional.empty());
             VeinMinerTestFixtures.resetPlayer(fixture.player());
             config.whitelist = new LinkedHashSet<>(List.of("gone_mod:gone_ore"));
             config.deniedBlocks = new LinkedHashSet<>();
@@ -256,7 +268,7 @@ public final class VeinMinerCommandGameTests {
                                     deny + "remove iron_ore",
                                     "Removed Iron Ore (minecraft:iron_ore) from the denied block selection."))) {
                 fixture.clearMessages();
-                execute(dispatcher, source, expected.getKey());
+                execute(source, expected.getKey());
                 if (!String.join("\n", fixture.messageTexts())
                         .equals("[VeinMiner] " + expected.getValue())) {
                     wrong.add("/" + expected.getKey() + ": " + fixture.messageTexts());
@@ -264,11 +276,12 @@ public final class VeinMinerCommandGameTests {
             }
             assertTrue(wrong.isEmpty(), "Expected names and IDs, got " + wrong);
             assertTrue(
-                    suggestions(dispatcher, source, allow + "add minecraft:iron_o")
+                    suggestions(fixture.player(), allow + "add minecraft:iron_o")
                             .contains("minecraft:iron_ore"),
                     "Expected completion to suggest the ID that has to be typed");
-            assertUnknownBlockIsNamedAsTyped(dispatcher, source, allow + "add no_such_block");
+            assertUnknownBlockIsNamedAsTyped(source, allow + "add no_such_block");
         } finally {
+            server.getPlayerList().deop(fixture.player().nameAndId());
             config.whitelist = allowed;
             config.deniedBlocks = denied;
             config.allowedTags = allowedTags;
@@ -300,8 +313,6 @@ public final class VeinMinerCommandGameTests {
     }
 
     public static void theStatusOffersOnlyWhatThePlayerMayUse(final GameTestHelper helper) {
-        final CommandDispatcher<CommandSourceStack> dispatcher =
-                helper.getLevel().getServer().getCommands().getDispatcher();
         final VeinMinerConfig config = VeinMinerConfigManager.getConfig();
         final boolean enabled = config.enableVeinMining;
         final boolean protectsTool = config.stopBeforeBreakingTool;
@@ -317,29 +328,23 @@ public final class VeinMinerCommandGameTests {
             final CommandSourceStack operator =
                     guest.withPermission(LevelBasedPermissionSet.GAMEMASTER);
             assertLastLine(
-                    fixture,
-                    dispatcher,
-                    operator,
-                    "[Turn off] [Change mode] [Whitelist] [Server settings]");
-            assertLastLine(fixture, dispatcher, guest, "[Turn off] [Change mode] [Whitelist]");
-            execute(dispatcher, guest, "veinminer disable");
-            assertLastLine(fixture, dispatcher, guest, "[Turn on] [Change mode] [Whitelist]");
-            execute(dispatcher, guest, "veinminer enable");
+                    fixture, operator, "[Turn off] [Change mode] [Whitelist] [Server settings]");
+            assertLastLine(fixture, guest, "[Turn off] [Change mode] [Whitelist]");
+            execute(guest, "veinminer disable");
+            assertLastLine(fixture, guest, "[Turn on] [Change mode] [Whitelist]");
+            execute(guest, "veinminer enable");
             config.enableVeinMining = false;
-            assertLastLine(fixture, dispatcher, guest, "[Change mode] [Whitelist]");
+            assertLastLine(fixture, guest, "[Change mode] [Whitelist]");
             assertTrue(
                     fixture.received("[VeinMiner] Vein Mining: Off (turned off on this server)"),
                     "Expected the reason, got " + fixture.messageTexts());
-            execute(dispatcher, console.source(helper.getLevel().getServer()), "veinminer");
+            execute(console.source(helper.getLevel().getServer()), "veinminer");
             assertTrue(
                     !console.text().contains("[Change mode]"),
                     "The console cannot click, got " + console.text());
             config.stopBeforeBreakingTool = false;
             config.minimumRemainingDurability = 7;
-            execute(
-                    dispatcher,
-                    console.source(helper.getLevel().getServer()),
-                    "veinminer config durability");
+            execute(console.source(helper.getLevel().getServer()), "veinminer config durability");
             assertTrue(
                     console.text().contains("Off (would keep 7 durability)"),
                     "The console cannot read hover text, got " + console.text());
@@ -354,23 +359,18 @@ public final class VeinMinerCommandGameTests {
     }
 
     private static void assertLastLine(
-            final GameTestPlayer fixture,
-            final CommandDispatcher<CommandSourceStack> dispatcher,
-            final CommandSourceStack source,
-            final String expected) {
+            final GameTestPlayer fixture, final CommandSourceStack source, final String expected) {
         fixture.clearMessages();
-        execute(dispatcher, source, "veinminer");
+        execute(source, "veinminer");
         assertTrue(
                 fixture.messageTexts().getLast().equals(expected),
                 "Expected " + expected + ", got " + fixture.messageTexts());
     }
 
     private static void assertUnknownBlockIsNamedAsTyped(
-            final CommandDispatcher<CommandSourceStack> dispatcher,
-            final CommandSourceStack source,
-            final String command) {
+            final CommandSourceStack source, final String command) {
         try {
-            dispatcher.execute(command, source);
+            CommandAnswers.execute(source, command);
         } catch (CommandSyntaxException exception) {
             assertTrue(
                     exception.getMessage().contains("minecraft:no_such_block"),
@@ -380,31 +380,28 @@ public final class VeinMinerCommandGameTests {
         throw new AssertionError("/" + command + " must be rejected");
     }
 
-    private static int execute(
-            final CommandDispatcher<CommandSourceStack> dispatcher,
-            final CommandSourceStack source,
-            final String command) {
+    private static int execute(final CommandSourceStack source, final String command) {
         try {
-            return dispatcher.execute(command, source);
+            return CommandAnswers.execute(source, command);
         } catch (CommandSyntaxException exception) {
             throw new AssertionError(
                     "/" + command + " was rejected: " + exception.getMessage(), exception);
         }
     }
 
-    private static void run(
-            final CommandDispatcher<CommandSourceStack> dispatcher,
-            final CommandSourceStack source,
-            final String command) {
-        assertTrue(execute(dispatcher, source, command) == 1, "/" + command + " did not succeed");
+    private static void run(final CommandSourceStack source, final String command) {
+        assertTrue(execute(source, command) == 1, "/" + command + " did not succeed");
     }
 
     private static List<String> suggestions(
-            final CommandDispatcher<CommandSourceStack> dispatcher,
-            final CommandSourceStack source,
-            final String partialCommand) {
-        return dispatcher
-                .getCompletionSuggestions(dispatcher.parse(partialCommand, source))
+            final ServerPlayer player, final String partialCommand) {
+        return player
+                .level()
+                .getServer()
+                .getCommands()
+                .suggestionBox()
+                .parse(partialCommand, new ServerPlayerSuggestionContext(player))
+                .computeSuggestions()
                 .join()
                 .getList()
                 .stream()

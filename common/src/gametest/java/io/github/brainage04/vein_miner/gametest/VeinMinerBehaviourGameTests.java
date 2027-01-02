@@ -5,6 +5,7 @@ import static io.github.brainage04.vein_miner.gametest.VeinMinerTestFixtures.all
 import static io.github.brainage04.vein_miner.gametest.VeinMinerTestFixtures.resetPlayer;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import io.github.brainage04.brainagelib.gametest.CommandAnswers;
 import io.github.brainage04.brainagelib.gametest.GameTestPlayer;
 import io.github.brainage04.vein_miner.command.VeinMinerCommand;
 import io.github.brainage04.vein_miner.config.EnumActivationMode;
@@ -422,7 +423,7 @@ public final class VeinMinerBehaviourGameTests {
 
     private static int execute(final CommandSourceStack source, final String command) {
         try {
-            return source.getServer().getCommands().getDispatcher().execute(command, source);
+            return CommandAnswers.execute(source, command);
         } catch (CommandSyntaxException exception) {
             throw new AssertionError("Unexpected rejection of /" + command, exception);
         }
@@ -436,7 +437,7 @@ public final class VeinMinerBehaviourGameTests {
 
     private static void expectRejected(final CommandSourceStack source, final String command) {
         try {
-            source.getServer().getCommands().getDispatcher().execute(command, source);
+            CommandAnswers.execute(source, command);
             throw new AssertionError("Command should have been rejected: /" + command);
         } catch (CommandSyntaxException expected) {
         }
