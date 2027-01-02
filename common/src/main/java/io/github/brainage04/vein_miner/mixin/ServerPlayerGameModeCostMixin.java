@@ -1,5 +1,6 @@
 package io.github.brainage04.vein_miner.mixin;
 
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import io.github.brainage04.vein_miner.vein.VeinMiningHandler;
@@ -14,17 +15,15 @@ import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(ServerPlayerGameMode.class)
 public abstract class ServerPlayerGameModeCostMixin {
     @Shadow @Final protected ServerPlayer player;
 
-    @Inject(method = "destroyBlock", at = @At("RETURN"))
-    private void veinMiner$mineConnectedBlocksAfterOrigin(
-            final BlockPos pos, final CallbackInfoReturnable<Boolean> callback) {
-        VeinMiningHandler.completeBlockBreak(this.player, pos, callback.getReturnValueZ());
+    @WrapMethod(method = "destroyBlock")
+    private boolean veinMiner$scopeBlockBreak(
+            final BlockPos pos, final Operation<Boolean> original) {
+        return VeinMiningHandler.duringBlockBreak(this.player, pos, () -> original.call(pos));
     }
 
     @WrapOperation(
@@ -41,11 +40,6 @@ public abstract class ServerPlayerGameModeCostMixin {
             final BlockPos pos,
             final Player player,
             final Operation<Void> original) {
-        if (!VeinMiningHandler.isMiningAdditionalBlock()) {
-            original.call(stack, level, state, pos, player);
-            return;
-        }
-
         VeinMiningHandler.mineWithConfiguredWear(
                 stack, () -> original.call(stack, level, state, pos, player));
     }

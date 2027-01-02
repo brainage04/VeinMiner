@@ -39,8 +39,7 @@ public final class VeinSearch {
 
         final LongArrayFIFOQueue queue = new LongArrayFIFOQueue();
         final LongOpenHashSet visited =
-                new LongOpenHashSet(
-                        Math.min(maxBlocks * 2, VeinMinerConfig.MAX_BLOCKS_PER_VEIN * 2));
+                new LongOpenHashSet(Math.min(maxBlocks, VeinMinerConfig.MAX_BLOCKS_PER_VEIN) * 2);
         final LongArrayList connected = new LongArrayList(Math.min(maxBlocks - 1, 128));
         final Long2BooleanOpenHashMap loadedAreas = new Long2BooleanOpenHashMap();
         final long start = origin.asLong();
@@ -56,12 +55,16 @@ public final class VeinSearch {
                             continue;
                         }
 
-                        final long neighbor =
-                                BlockPos.asLong(
-                                        current.getX() + dx,
-                                        current.getY() + dy,
-                                        current.getZ() + dz);
-                        if (!visited.add(neighbor)) {
+                        final int x = current.getX() + dx;
+                        final int y = current.getY() + dy;
+                        final int z = current.getZ() + dz;
+                        final long neighbor = BlockPos.asLong(x, y, z);
+                        // Packed coordinates wrap at the signed field boundaries. The
+                        // opposite end of a tall dimension is not a neighbour.
+                        if (BlockPos.getY(neighbor) != y
+                                || BlockPos.getX(neighbor) != x
+                                || BlockPos.getZ(neighbor) != z
+                                || !visited.add(neighbor)) {
                             continue;
                         }
 
@@ -96,13 +99,21 @@ public final class VeinSearch {
         if (cache.containsKey(key)) {
             return cache.get(key);
         }
-        boolean loaded = true;
-        for (int dx = -1; dx <= 1 && loaded; dx++) {
-            for (int dz = -1; dz <= 1 && loaded; dz++) {
-                loaded = chunks.isLoaded(chunkX + dx, chunkZ + dz);
-            }
-        }
+        final boolean loaded = isAreaLoaded(chunks, pos);
         cache.put(key, loaded);
         return loaded;
+    }
+
+    static boolean isAreaLoaded(final ILoadedChunks chunks, final BlockPos pos) {
+        final int chunkX = SectionPos.blockToSectionCoord(pos.getX());
+        final int chunkZ = SectionPos.blockToSectionCoord(pos.getZ());
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                if (!chunks.isLoaded(chunkX + dx, chunkZ + dz)) {
+                    return false;
+                }
+            }
+        }
+        return true;
     }
 }

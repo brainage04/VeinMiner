@@ -52,6 +52,32 @@ public final class VeinMinerNeoForgeGameTest {
                                 helper, VeinMinerBreakInterference.AT_HIGHEST_PRIORITY));
         register(
                 event,
+                "listener_breaks_do_not_start_veins_or_inherit_costs",
+                helper ->
+                        VeinMinerPolicyGameTests.listenerBreaksDoNotStartVeinsOrInheritCosts(
+                                helper, VeinMinerBreakInterference.AT_HIGHEST_PRIORITY));
+        register(
+                event,
+                "policy_changes_stop_queued_breaks",
+                helper ->
+                        VeinMinerPolicyGameTests.policyChangesStopQueuedBreaks(
+                                helper, VeinMinerBreakInterference.AT_HIGHEST_PRIORITY));
+        register(
+                event,
+                "bare_hand_vein_stops_on_tool_change",
+                helper ->
+                        VeinMinerPolicyGameTests.bareHandVeinStopsOnToolChange(
+                                helper, VeinMinerBreakInterference.AT_HIGHEST_PRIORITY));
+        register(
+                event,
+                "allowed_tag_cannot_mine_bedrock_in_survival",
+                VeinMinerPolicyGameTests::allowedTagCannotMineBedrockInSurvival);
+        register(
+                event,
+                "creative_does_not_spend_durability_or_drop_loot",
+                VeinMinerPolicyGameTests::creativeDoesNotSpendDurabilityOrDropLoot);
+        register(
+                event,
                 "queued_decay_honours_disable_and_shutdown",
                 VeinMinerLeafGameTests::queuedDecayHonoursDisableAndShutdown);
         register(

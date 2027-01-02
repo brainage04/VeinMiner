@@ -3,6 +3,7 @@ package io.github.brainage04.vein_miner.gametest;
 import static io.github.brainage04.vein_miner.gametest.VeinMinerTestFixtures.ORIGIN;
 import static io.github.brainage04.vein_miner.gametest.VeinMinerTestFixtures.allowBlock;
 import static io.github.brainage04.vein_miner.gametest.VeinMinerTestFixtures.configureOreMining;
+import static io.github.brainage04.vein_miner.gametest.VeinMinerTestFixtures.countWorldItem;
 import static io.github.brainage04.vein_miner.gametest.VeinMinerTestFixtures.createPlayer;
 import static io.github.brainage04.vein_miner.gametest.VeinMinerTestFixtures.destroyOrigin;
 import static io.github.brainage04.vein_miner.gametest.VeinMinerTestFixtures.moveEastBorderTo;
@@ -38,6 +39,7 @@ import net.minecraft.server.level.TicketType;
 import net.minecraft.stats.Stats;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -200,11 +202,165 @@ public final class VeinMinerPolicyGameTests {
             helper.setBlock(ORIGIN, Blocks.DIAMOND_ORE);
             helper.setBlock(ORIGIN.east(), Blocks.DIAMOND_ORE);
             final BlockPos originAbs = helper.absolutePos(ORIGIN);
-            VeinMiningHandler.beforeBlockBreak(
-                    helper.getLevel(), player, originAbs, helper.getBlockState(ORIGIN), null);
-            VeinMiningHandler.completeBlockBreak(player, originAbs, true);
+            VeinMiningHandler.duringBlockBreak(
+                    player,
+                    originAbs,
+                    () ->
+                            VeinMiningHandler.beforeBlockBreak(
+                                    helper.getLevel(),
+                                    player,
+                                    originAbs,
+                                    helper.getBlockState(ORIGIN),
+                                    null));
             helper.assertBlockPresent(Blocks.DIAMOND_ORE, ORIGIN);
             helper.assertBlockPresent(Blocks.DIAMOND_ORE, ORIGIN.east());
+        } finally {
+            snapshot.restore(config);
+            resetPlayer(player);
+        }
+        helper.succeed();
+    }
+
+    public static void listenerBreaksDoNotStartVeinsOrInheritCosts(
+            final GameTestHelper helper, final IBreakInterference interference) {
+        final VeinMinerConfig config = VeinMinerConfigManager.getConfig();
+        final ConfigSnapshot snapshot = new ConfigSnapshot(config);
+        final ServerPlayer player = createPlayer(helper, Items.DIAMOND_PICKAXE);
+        try {
+            configureOreMining(config, 2);
+            config.durabilityCostPerBlock = 3;
+            final BlockPos nested = ORIGIN.south(2);
+            final float saturation = player.getFoodData().getSaturationLevel();
+            for (BlockPos trigger : List.of(ORIGIN, ORIGIN.east())) {
+                config.exhaustionCostPerBlock = trigger.equals(ORIGIN) ? 0.0F : 2.0F;
+                final ItemStack pickaxe = new ItemStack(Items.DIAMOND_PICKAXE);
+                player.setItemInHand(InteractionHand.MAIN_HAND, pickaxe);
+                for (BlockPos pos : List.of(ORIGIN, ORIGIN.east(), nested, nested.east())) {
+                    helper.setBlock(pos, Blocks.DIAMOND_ORE);
+                }
+                interference.runBefore(
+                        helper.absolutePos(trigger),
+                        () -> player.gameMode.destroyBlock(helper.absolutePos(nested)));
+                destroyOrigin(helper, player);
+                helper.assertBlockNotPresent(Blocks.DIAMOND_ORE, ORIGIN.east());
+                helper.assertBlockNotPresent(Blocks.DIAMOND_ORE, nested);
+                helper.assertBlockPresent(Blocks.DIAMOND_ORE, nested.east());
+                helper.assertValueEqual(pickaxe.getDamageValue(), 5, "two vanilla and one extra");
+                player.getFoodData().tick(player);
+            }
+            // Charging the nested break another 2 would cross the exhaustion threshold.
+            helper.assertValueEqual(
+                    player.getFoodData().getSaturationLevel(), saturation, "saturation");
+            helper.assertEntityPresent(EntityTypes.EXPERIENCE_ORB);
+            helper.succeedWhen(
+                    () ->
+                            helper.assertValueEqual(
+                                    countWorldItem(helper, Items.DIAMOND), 6, "drops"));
+        } finally {
+            interference.stop();
+            snapshot.restore(config);
+            resetPlayer(player);
+        }
+    }
+
+    public static void policyChangesStopQueuedBreaks(
+            final GameTestHelper helper, final IBreakInterference interference) {
+        final VeinMinerConfig config = VeinMinerConfigManager.getConfig();
+        final ConfigSnapshot snapshot = new ConfigSnapshot(config);
+        final ServerPlayer player = createPlayer(helper, Items.DIAMOND_PICKAXE);
+        try {
+            for (Runnable revoke :
+                    List.<Runnable>of(
+                            () -> config.enableVeinMining = false,
+                            () -> config.durabilityCostPerBlock = 0,
+                            () -> config.exhaustionCostPerBlock = 4.0F,
+                            () -> VeinMinerPlayerSettings.setEnabled(player, false),
+                            () -> config.deniedTags.add("vein_miner:ores"))) {
+                configureOreMining(config, 3);
+                VeinMinerPlayerSettings.setEnabled(player, true);
+                for (int i = 0; i < 3; i++) {
+                    helper.setBlock(ORIGIN.east(i), Blocks.DIAMOND_ORE);
+                }
+                interference.runBefore(helper.absolutePos(ORIGIN.east()), revoke);
+                destroyOrigin(helper, player);
+                helper.assertBlockNotPresent(Blocks.DIAMOND_ORE, ORIGIN.east());
+                helper.assertBlockPresent(Blocks.DIAMOND_ORE, ORIGIN.east(2));
+            }
+        } finally {
+            interference.stop();
+            snapshot.restore(config);
+            resetPlayer(player);
+        }
+        helper.succeed();
+    }
+
+    public static void bareHandVeinStopsOnToolChange(
+            final GameTestHelper helper, final IBreakInterference interference) {
+        final VeinMinerConfig config = VeinMinerConfigManager.getConfig();
+        final ConfigSnapshot snapshot = new ConfigSnapshot(config);
+        final ServerPlayer player = createPlayer(helper, GameType.SURVIVAL, ItemStack.EMPTY);
+        try {
+            configureOreMining(config, 3);
+            allowBlock(config, Blocks.OAK_LOG);
+            config.maxTreeBlocks = 3;
+            for (int i = 0; i < 3; i++) {
+                helper.setBlock(ORIGIN.east(i), Blocks.OAK_LOG);
+            }
+            interference.runBefore(
+                    helper.absolutePos(ORIGIN.east()),
+                    () ->
+                            player.setItemInHand(
+                                    InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND_AXE)));
+            destroyOrigin(helper, player);
+            helper.assertBlockNotPresent(Blocks.OAK_LOG, ORIGIN.east());
+            helper.assertBlockPresent(Blocks.OAK_LOG, ORIGIN.east(2));
+        } finally {
+            interference.stop();
+            snapshot.restore(config);
+            resetPlayer(player);
+        }
+        helper.succeed();
+    }
+
+    public static void allowedTagCannotMineBedrockInSurvival(final GameTestHelper helper) {
+        final VeinMinerConfig config = VeinMinerConfigManager.getConfig();
+        final ConfigSnapshot snapshot = new ConfigSnapshot(config);
+        final ServerPlayer player = createPlayer(helper, Items.DIAMOND_PICKAXE);
+        try {
+            configureOreMining(config, 4);
+            config.maxOtherBlocks = 4;
+            config.allowedTags.add("minecraft:dragon_immune");
+            helper.setBlock(ORIGIN, Blocks.OBSIDIAN);
+            helper.setBlock(ORIGIN.west(), Blocks.CRYING_OBSIDIAN);
+            helper.setBlock(ORIGIN.east(), Blocks.BEDROCK);
+            helper.setBlock(ORIGIN.east(2), Blocks.OBSIDIAN);
+            destroyOrigin(helper, player);
+            helper.assertBlockNotPresent(Blocks.CRYING_OBSIDIAN, ORIGIN.west());
+            helper.assertBlockPresent(Blocks.BEDROCK, ORIGIN.east());
+            helper.assertBlockPresent(Blocks.OBSIDIAN, ORIGIN.east(2));
+            helper.assertValueEqual(player.getMainHandItem().getDamageValue(), 2, "tool wear");
+        } finally {
+            snapshot.restore(config);
+            resetPlayer(player);
+        }
+        helper.succeed();
+    }
+
+    public static void creativeDoesNotSpendDurabilityOrDropLoot(final GameTestHelper helper) {
+        final VeinMinerConfig config = VeinMinerConfigManager.getConfig();
+        final ConfigSnapshot snapshot = new ConfigSnapshot(config);
+        final ItemStack tool = new ItemStack(Items.DIAMOND_PICKAXE);
+        tool.setDamageValue(tool.getMaxDamage() - 1);
+        final ServerPlayer player = createPlayer(helper, GameType.CREATIVE, tool);
+        try {
+            configureOreMining(config, 2);
+            helper.setBlock(ORIGIN, Blocks.DIAMOND_ORE);
+            helper.setBlock(ORIGIN.east(), Blocks.DIAMOND_ORE);
+            destroyOrigin(helper, player);
+            helper.assertBlockNotPresent(Blocks.DIAMOND_ORE, ORIGIN.east());
+            helper.assertValueEqual(tool.getDamageValue(), tool.getMaxDamage() - 1, "tool wear");
+            helper.assertEntityNotPresent(EntityTypes.ITEM);
+            helper.assertEntityNotPresent(EntityTypes.EXPERIENCE_ORB);
         } finally {
             snapshot.restore(config);
             resetPlayer(player);
